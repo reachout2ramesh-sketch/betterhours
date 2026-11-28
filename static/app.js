@@ -58,7 +58,7 @@
     return rest ? `${minutes}m ${rest}s` : `${minutes}m`;
   };
   const attentionEnabled = () => Boolean(state?.attention?.enabled);
-  const attentionCanRun = () => Boolean(activeRoom && !activeRoom.completed && attentionEnabled());
+  const attentionCanRun = () => Boolean(((activeRoom && !activeRoom.completed) || window.BH_CUSTOM_FOCUS_ACTIVE) && attentionEnabled());
 
   function updateAttentionIndicator() {
     const indicator = $('#attention-live');
