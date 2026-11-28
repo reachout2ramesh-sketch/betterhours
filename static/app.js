@@ -213,11 +213,16 @@
     const completed = state.weekly_focus;
     $('#view-progress').innerHTML = `<div class="page-intro"><div><div class="section-kicker">NOTICE THE GOOD CHANGES</div><h1>Your progress, <em>in time.</em></h1><p>Patterns appear as you add real check-ins and finish focus sessions.</p></div></div><div class="progress-grid"><section class="progress-chart-card"><div class="content-head"><h3>Screen time this week</h3><span class="v3-meta-label">MINUTES / DAY</span></div>${weekBars(state.week,true)}<div class="progress-summary"><div class="progress-stat"><b>${minutesText(total)}</b><small>Logged this week</small></div><div class="progress-stat"><b>${minutesText(avg)}</b><small>Daily average</small></div><div class="progress-stat"><b>${completed?minutesText(completed):'—'}</b><small>Focus completed</small></div></div></section><section class="progress-chart-card"><div class="content-head"><h3>Your categories</h3><span class="v3-meta-label">TODAY</span></div>${categoryBars(state.categories)}</section></div><section class="content-card" style="margin-top:15px"><div class="content-head"><h3>A note worth keeping</h3><span>·</span></div><p class="progress-note">The goal isn't to use your phone perfectly. It's to make more room for the things you care about.</p></section>`;
   }
+  function renderSettings() {
+    $('#view-settings').innerHTML = `<div class="page-intro"><div><div class="section-kicker">YOUR SPACE / PREFERENCES</div><h1>Settings, <em>your way.</em></h1><p>Keep Better Hours comfortable, private and easy to use.</p></div></div>
+      <section class="content-card bh-settings-card"><div class="content-head"><h3>Getting started</h3><span class="v3-meta-label">OPTIONAL</span></div><p>Want a quick reminder of how everything works? Replay the pointer-led tour any time. It will show you around without filling your account with sample data.</p><button class="button button-ink button-compact" id="bh-settings-tour" type="button">Replay the quick tour ↗</button></section>
+      <section class="content-card bh-settings-card"><div class="content-head"><h3>Your data, your choice</h3><span class="v3-meta-label">PRIVACY</span></div><p>Your check-ins, tasks and squad memberships are saved to your account. The focus page monitor is off by default and only runs after you turn it on. You can clear its totals from the Focus room page.</p></section>`;
+  }
   function setView(view) {
     selectedView = view;
     $$('.view-panel').forEach(el=>el.classList.toggle('active',el.id===`view-${view}`));
     $$('.side-link').forEach(el=>el.classList.toggle('active',el.dataset.view===view));
-    if (view==='overview') renderOverview(); if(view==='tasks')renderTasks(); if(view==='squads')renderSquads(); if(view==='focus')renderFocus(); if(view==='progress')renderProgress();
+    if (view==='overview') renderOverview(); if(view==='tasks')renderTasks(); if(view==='squads')renderSquads(); if(view==='focus')renderFocus(); if(view==='progress')renderProgress(); if(view==='settings')renderSettings();
     window.scrollTo({top:0,behavior:'smooth'});
   }
   async function refresh() {
