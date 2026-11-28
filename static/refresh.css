@@ -111,3 +111,159 @@ html,body{background:#f5f4fc;color:#29264f}
 @media(max-width:900px){.bh-focus-grid{grid-template-columns:1fr}.bh-focus-aside{min-height:0}.bh-sound-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:560px){.bh-focus-heading{align-items:flex-start;flex-direction:column}.bh-focus-card,.bh-focus-aside,.bh-sound-card{padding:20px;border-radius:17px}.bh-focus-fields{grid-template-columns:1fr}.bh-sound-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.bh-sound-controls{gap:10px}.bh-sound-dock{left:12px;right:12px;bottom:12px;justify-content:space-between}.bh-tour-card{padding:23px 19px}.bh-tour-actions{align-items:center}}
 @media(prefers-reduced-motion:reduce){.bh-focus-refresh,.bh-tour-card{animation:none!important}}
+
+
+/* BETTER HOURS — MONOCHROME DOT SYSTEM */
+:root{
+  --ink:#080808;--forest:#080808;--forest-2:#171717;--moss:#303030;
+  --lime:#fff;--lime-dark:#e8e8e8;--cream:#f5f5f5;--paper:#fff;
+  --muted:#686868;--line:#dedede;--signal:#111;--warm:#f0f0f0;
+}
+html,body{background:#f7f7f7!important;color:#080808!important}
+body{position:relative}
+.workspace-body:before,.marketing-body:before,.auth-body:before{
+  content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.12;
+  background-image:radial-gradient(#000 1px,transparent 1.5px);background-size:13px 13px;
+  mask-image:linear-gradient(135deg,#000 0%,transparent 70%);
+}
+.workspace-shell,.landing-shell,.auth-wrap{position:relative;z-index:1}
+.workspace-body,.workspace-shell{background:transparent!important;color:#080808!important}
+.sidebar{
+  background-color:#080808!important;
+  background-image:radial-gradient(rgba(255,255,255,.34) 1px,transparent 1.45px)!important;
+  background-size:13px 13px!important;color:#fff!important;
+}
+.sidebar .brand-mark i{background:#fff!important}
+.sidebar .brand-soft{color:#c8c8c8!important}
+.side-link{color:#ddd!important}
+.side-link:hover{background:rgba(255,255,255,.11)!important}
+.side-link.active{background:#fff!important;color:#080808!important;box-shadow:none!important}
+.side-link.active .side-count{background:#111!important;color:#fff!important}
+.sidebar-nudge{background:rgba(255,255,255,.07)!important;border:1px solid rgba(255,255,255,.2)!important}
+.sidebar-nudge .nudge-star{color:#fff!important}
+.profile-avatar{background:#fff!important;color:#080808!important}
+.sidebar-caption,.profile-meta small{color:#aaa!important}
+.workspace-main{background:transparent!important}
+.workspace-topbar{border-color:#d8d8d8!important}
+.topbar-greeting,.page-intro h1,.content-head h3{color:#080808!important}
+.topbar-greeting em,.page-intro h1 em,.v3-hero-copy h2 em,.bh-focus-heading h1 em{color:#555!important}
+.manual-chip{background:#e9e9e9!important;color:#111!important}
+.manual-chip i,.attention-live-indicator i{background:#111!important}
+.hero-panel,.v3-hero-panel{
+  background-color:#090909!important;
+  background-image:radial-gradient(rgba(255,255,255,.26) 1px,transparent 1.5px)!important;
+  background-size:14px 14px!important;color:#fff!important;
+  border:1px solid #090909!important;box-shadow:none!important;
+}
+.hero-panel h2,.v3-hero-copy h2,.hero-panel .panel-kicker,.hero-panel p,.budget-copy strong,.budget-copy span{color:#fff!important}
+.v3-hero-copy h2 em{color:#d0d0d0!important}
+.mini-ring .base{stroke:#555!important}.mini-ring .value{stroke:#fff!important}
+.budget-copy a{color:#fff!important;border-bottom:1px solid #888}
+.summary-card,.content-card,.progress-chart-card,.squad-large-card,.squad-actions-card,.focus-main-card,.focus-side-card,.bh-focus-card,.bh-focus-aside,.bh-sound-card,.bh-monitor-card{
+  background:#fff!important;border:1px solid #d8d8d8!important;box-shadow:none!important;color:#080808!important;border-radius:14px!important;
+}
+.summary-card-value,.summary-card-note,.content-card p,.focus-side-card p,.bh-focus-card p,.bh-focus-aside p{color:#555!important}
+.summary-card-top,.section-kicker,.panel-kicker,.v3-meta-label,.bh-focus-kicker{color:#666!important}
+.summary-card-link,.content-head a,.content-head button{color:#111!important}
+.button-lime,.button-ink,.button-dark,.landing-cta,.bh-focus-primary,.bh-focus-aside form button{
+  background:#080808!important;color:#fff!important;border:1px solid #080808!important;box-shadow:none!important;
+}
+.button-lime:hover,.button-ink:hover,.button-dark:hover,.landing-cta:hover,.bh-focus-primary:hover{background:#333!important}
+.button-outline,.bh-focus-secondary,.bh-tour-replay{background:#fff!important;color:#080808!important;border:1px solid #111!important}
+.button-outline:hover,.bh-tour-replay:hover{background:#eee!important}
+.bar-track,.category-meter,.attention-switch{background:#e8e8e8!important}
+.bar-track i,.category-meter i{background:#111!important}
+.empty-state{background:radial-gradient(#bdbdbd .8px,transparent 1px) 0 0/10px 10px,#f7f7f7!important;color:#555!important;border:1px dashed #bdbdbd!important;border-radius:12px!important}
+.leader-avatar,.task-check,.profile-avatar{background:#111!important;color:#fff!important}
+.attention-toggle.is-enabled .attention-switch{background:#111!important}
+.attention-toggle.is-enabled .attention-switch i{background:#fff!important}
+.attention-state.is-enabled{color:#111!important}
+.attention-module,.attention-module-head{border-color:#ddd!important}
+.workspace-footer{border-color:#ddd!important;color:#777!important}
+.marketing-body,.landing-shell{background:#f7f7f7!important;color:#080808!important}
+.landing-nav{background:rgba(255,255,255,.94)!important;border-color:#ddd!important;backdrop-filter:blur(16px)}
+.landing-brand{color:#080808!important}.landing-brand>span:last-child>span{color:#777!important}
+.landing-mark i{background:#080808!important}
+.landing-links a,.landing-login{color:#555!important}
+.landing-hero{
+  background-color:#f8f8f8!important;
+  background-image:radial-gradient(#111 1px,transparent 1.5px),linear-gradient(115deg,#fff 0%,#f5f5f5 65%,#fff 100%)!important;
+  background-size:14px 14px,cover!important;color:#080808!important;
+}
+.landing-hero-copy h1,.landing-section-head h2,.manifesto-left h2{color:#080808!important}
+.landing-hero-copy h1 em,.landing-section-head h2 em,.landing-feature h3 em,.manifesto-left h2 em{color:#555!important}
+.landing-badge,.landing-proof,.landing-section-kicker,.rail-label,.rail-foot{color:#555!important}
+.live-dot,.landing-proof-mark{background:#111!important;color:#fff!important}
+.landing-strip{background:#080808!important;color:#fff!important}
+.landing-strip b{color:#aaa!important}
+.landing-section{background:#fff!important;color:#080808!important}
+.landing-feature{background:#fff!important;border:1px solid #d8d8d8!important;color:#080808!important;box-shadow:none!important;border-radius:14px!important}
+.landing-feature p,.landing-section-head p{color:#555!important}
+.landing-manifesto{background:#ececec!important;color:#080808!important}
+.landing-closing{
+  background-color:#090909!important;
+  background-image:radial-gradient(rgba(255,255,255,.28) 1px,transparent 1.4px)!important;
+  background-size:13px 13px!important;color:#fff!important;
+}
+.landing-closing h2,.landing-closing p,.landing-closing .landing-section-kicker{color:#fff!important}
+.landing-cta-light{background:#fff!important;color:#080808!important;border-color:#fff!important}
+.landing-footer{background:#fff!important;border-color:#ddd!important;color:#666!important}
+.auth-body{background:#f7f7f7!important}
+.auth-card{background:#fff!important;border:1px solid #d8d8d8!important;box-shadow:none!important;color:#080808!important;border-radius:16px!important}
+.auth-card h1{color:#080808!important}.auth-card p,.auth-note,.auth-switch{color:#666!important}
+.auth-form input{background:#fafafa!important;border-color:#ccc!important;color:#080808!important}
+.auth-form input:focus{border-color:#111!important;box-shadow:0 0 0 3px rgba(0,0,0,.08)!important}
+:focus-visible{outline:2px solid #111!important;outline-offset:3px!important}
+.bh-focus-refresh{color:#080808!important}
+.bh-focus-heading h1,.bh-focus-card h2,.bh-focus-aside h3,.bh-sound-heading h3{color:#080808!important}
+.bh-focus-card{background-color:#f4f4f4!important;background-image:radial-gradient(#b8b8b8 .9px,transparent 1.3px)!important;background-size:13px 13px!important}
+.bh-focus-card h2 em{color:#555!important}
+.bh-focus-clock{color:#080808!important}
+.bh-focus-fields label,.bh-focus-aside label{color:#333!important}
+.bh-focus-fields input,.bh-focus-aside input{background:#fff!important;border:1px solid #ccc!important;color:#080808!important}
+.bh-focus-aside{background:#080808!important;color:#fff!important;background-image:radial-gradient(rgba(255,255,255,.2) 1px,transparent 1.4px)!important;background-size:13px 13px!important}
+.bh-focus-aside h3,.bh-focus-aside p,.bh-focus-aside label{color:#fff!important}
+.bh-aside-note{border-color:#555!important;color:#ddd!important}
+.bh-sound-status,.bh-sound-icon{background:#eee!important;color:#111!important}
+.bh-sound-choice{background:#fafafa!important;border:1px solid #ddd!important;color:#111!important;border-radius:10px!important}
+.bh-sound-choice.active{background:#eee!important;border-color:#111!important;box-shadow:inset 0 0 0 1px #111!important}
+.bh-sound-choice small,.bh-sound-choice i,.bh-sound-heading p,.bh-sound-note{color:#666!important}
+.bh-sound-controls{border-color:#ddd!important}.bh-sound-controls input{accent-color:#111!important}
+.bh-sound-controls button,.bh-monitor-actions button{background:#111!important;color:#fff!important;border:1px solid #111!important}
+.bh-monitor-actions button.quiet{background:#fff!important;color:#111!important;border:1px solid #bbb!important}
+.bh-monitor-card h3,.bh-monitor-totals b{color:#111!important}
+.bh-monitor-card p,.bh-monitor-totals,.bh-monitor-actions small{color:#555!important}
+.bh-monitor-indicator,.bh-monitor-indicator.on{background:#eee!important;color:#111!important}
+.bh-sound-dock{background:#080808!important;color:#fff!important;border:1px solid #333!important;border-radius:12px!important;box-shadow:none!important}
+.bh-sound-dock>span,.bh-sound-dock small{color:#ddd!important}
+.bh-sound-dock button{background:#fff!important;color:#080808!important}
+.bh-sound-dock button:last-child{background:#333!important;color:#fff!important}
+.bh-tour-backdrop{position:fixed;inset:0;z-index:140;display:block;pointer-events:none;background:transparent!important;backdrop-filter:none!important}
+.bh-tour-backdrop[hidden]{display:none!important}
+.bh-tour-card{position:fixed;z-index:143;width:min(370px,calc(100vw - 28px));background:#fff!important;color:#080808!important;border:1px solid #111!important;border-radius:14px!important;padding:20px!important;box-shadow:0 16px 50px rgba(0,0,0,.18)!important;pointer-events:auto!important;animation:bh-rise .22s ease both}
+.bh-tour-brand{color:#080808!important;font:800 13px Manrope,sans-serif;margin-bottom:16px}
+.bh-tour-brand i{font-style:normal;color:#777}.bh-tour-brand small{color:#666!important}
+.bh-tour-kicker{color:#666!important}.bh-tour-card h2{font:800 23px/1.12 Manrope,sans-serif;color:#080808!important;letter-spacing:-.04em}
+.bh-tour-card p{font-size:13px;line-height:1.6;color:#555!important}
+.bh-tour-visual{margin-top:16px;padding:13px 15px;border-radius:9px;background:#f1f1f1!important;color:#111!important;font:600 12px "DM Sans",sans-serif}
+.bh-tour-progress i{background:#ddd!important;border-radius:0!important}.bh-tour-progress i.done{background:#111!important}
+.bh-tour-actions button{border:1px solid #111!important;border-radius:8px!important}
+#bh-tour-skip{background:#fff!important;color:#555!important;border-color:#ccc!important}
+#bh-tour-back{background:#fff!important;color:#111!important}#bh-tour-next{background:#080808!important;color:#fff!important;margin-left:7px}
+.bh-tour-pointer{position:fixed;z-index:144;width:27px;height:27px;display:grid;place-items:center;border-radius:50%;background:#080808;color:#fff;font-size:16px;transform:rotate(-45deg);pointer-events:none;animation:bh-pointer-pulse 1.25s ease-in-out infinite}
+.bh-tour-pointer[hidden]{display:none!important}
+.bh-tour-target{position:relative!important;z-index:142!important;isolation:isolate;outline:2px solid #111!important;outline-offset:5px!important;box-shadow:0 0 0 9px rgba(255,255,255,.94)!important}
+.bh-tour-open{overflow-x:hidden}
+.bh-settings-card,.bh-settings-card p{color:#111!important}.bh-settings-card{margin-bottom:14px}
+.bh-settings-card .button{margin-top:12px}
+#bh-settings-tour{cursor:pointer}
+.clean-slate-visual{display:flex;align-items:center;gap:18px;min-height:160px;padding:24px;border:1px solid #bbb;border-radius:16px;background:radial-gradient(#aaa .8px,transparent 1px) 0 0/12px 12px,#fff}
+.clean-slate-window{display:grid;grid-template-columns:repeat(3,42px);gap:8px;padding:16px;border:1px solid #aaa;background:#fff;border-radius:10px}
+.clean-slate-window i{width:42px;height:42px;border:1px solid #ccc;border-radius:7px;background:radial-gradient(#bbb .8px,transparent 1px) 0 0/8px 8px}
+.clean-slate-copy b{display:block;font:800 17px Manrope,sans-serif;color:#111}.clean-slate-copy small{display:block;margin-top:5px;color:#666;font-size:11px}
+@keyframes bh-pointer-pulse{0%,100%{transform:translateY(0) rotate(-45deg)}50%{transform:translateY(-6px) rotate(-45deg)}}
+@media(max-width:760px){
+ .bh-tour-card{padding:17px!important}.bh-tour-pointer{width:23px;height:23px;font-size:13px}
+ .clean-slate-visual{min-height:120px;padding:15px}.clean-slate-window{grid-template-columns:repeat(3,30px);gap:6px}.clean-slate-window i{width:30px;height:30px}
+}
+@media(prefers-reduced-motion:reduce){.bh-tour-pointer{animation:none!important}.bh-tour-card{animation:none!important}}
