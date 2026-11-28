@@ -36,6 +36,40 @@ class BetterHoursTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn(b"YOU'RE IN THE DEMO", response.data)
 
+    def test_new_account_starts_as_a_true_clean_slate(self):
+        self.signup()
+        data = self.client.get("/api/overview").get_json()
+        self.assertEqual(data["user"]["daily_budget"], 0)
+        self.assertFalse(data["user"]["tutorial_completed"])
+        self.assertEqual(data["today"]["used"], 0)
+        self.assertIsNone(data["today"]["remaining"])
+        self.assertEqual(data["week"], [0, 0, 0, 0, 0, 0, 0])
+        self.assertEqual(data["categories"], [])
+        self.assertEqual(data["logs"], [])
+        self.assertEqual(data["tasks"], [])
+        self.assertEqual(data["squads"], [])
+        self.assertEqual(data["leaderboard"], [])
+        self.assertIsNone(data["active_room"])
+        self.assertEqual(data["weekly_focus"], 0)
+        self.assertFalse(data["attention"]["enabled"])
+        self.assertEqual(data["attention"]["switches_today"], 0)
+        self.assertEqual(data["attention"]["away_seconds_today"], 0)
+
+    def test_first_login_tour_can_be_marked_complete(self):
+        self.signup()
+        before = self.client.get("/api/overview").get_json()
+        self.assertFalse(before["user"]["tutorial_completed"])
+        response = self.client.post("/api/tutorial/complete", json={}, headers={"X-CSRF-Token": "test-token"})
+        self.assertEqual(response.status_code, 200)
+        after = self.client.get("/api/overview").get_json()
+        self.assertTrue(after["user"]["tutorial_completed"])
+
+    def test_workspace_contains_tasks_and_settings_views(self):
+        self.signup()
+        response = self.client.get("/app")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b'id="view-tasks"', response.data)
+        self.assertIn(b'id="view-settings"', response.data)
     def test_signup_and_manual_log(self):
         self.signup()
         response = self.client.post("/api/log", json={"category":"Gaming", "minutes":25, "note":"After-school"}, headers={"X-CSRF-Token":"test-token"})
