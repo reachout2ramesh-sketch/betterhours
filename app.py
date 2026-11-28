@@ -88,6 +88,15 @@ def init_db() -> None:
                 left_early INTEGER NOT NULL DEFAULT 0,
                 PRIMARY KEY (room_id, user_id)
             );
+            CREATE TABLE IF NOT EXISTS tasks (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                title TEXT NOT NULL,
+                done INTEGER NOT NULL DEFAULT 0,
+                created_at INTEGER NOT NULL,
+                completed_at INTEGER
+            );
+            CREATE INDEX IF NOT EXISTS idx_tasks_user_created ON tasks(user_id, created_at);
             CREATE TABLE IF NOT EXISTS attention_preferences (
                 user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
                 enabled INTEGER NOT NULL DEFAULT 0,
@@ -233,7 +242,7 @@ def api_overview():
     user = get_user()
     if not user:
         if session.get("demo"):
-            return jsonify({"demo": True, "user": {"username": "Guest", "daily_budget": 120}, "today": {"used": 68, "remaining": 52}, "week": [96, 122, 88, 114, 72, 92, 68], "categories": [{"name": "Social", "minutes": 28}, {"name": "Video", "minutes": 22}, {"name": "Gaming", "minutes": 12}, {"name": "Browsing", "minutes": 6}], "logs": [{"category": "Social", "minutes": 18, "note": "A little catch-up", "created": "Today · 9:30 AM"}, {"category": "Video", "minutes": 22, "note": "Video break", "created": "Today · 1:15 PM"}, {"category": "Gaming", "minutes": 28, "note": "After-school match", "created": "Today · 4:20 PM"}], "squads": [{"name": "The Side Quest", "code": "SIDE42", "members": 4, "is_owner": True}], "leaderboard": [{"name": "You", "initials": "Y", "minutes": 68, "budget": 120, "points": 240, "you": True}, {"name": "Mira", "initials": "M", "minutes": 74, "budget": 120, "points": 225}, {"name": "Dev", "initials": "D", "minutes": 92, "budget": 150, "points": 205}, {"name": "Sam", "initials": "S", "minutes": 96, "budget": 120, "points": 190}], "active_room": None, "weekly_focus": 95, "attention": {"enabled": False, "switches_today": 0, "away_seconds_today": 0}})
+            return jsonify({"demo": True, "user": {"username": "Guest", "daily_budget": 0, "tutorial_completed": True}, "today": {"used": 0, "remaining": None}, "week": [0, 0, 0, 0, 0, 0, 0], "categories": [], "logs": [], "tasks": [], "squads": [], "leaderboard": [], "active_room": None, "weekly_focus": 0, "attention": {"enabled": False, "switches_today": 0, "away_seconds_today": 0}})
         return jsonify({"error": "Sign in or open the demo."}), 401
 
     uid = user["id"]
@@ -272,6 +281,7 @@ def api_overview():
                               WHERE p.user_id=? AND r.status='active' ORDER BY r.started_at DESC LIMIT 1""", (uid,)).fetchone()
         attention_pref = db.execute("SELECT enabled FROM attention_preferences WHERE user_id=?", (uid,)).fetchone()
         attention_today = db.execute("SELECT switches,away_seconds FROM attention_daily WHERE user_id=? AND log_date=?", (uid, today)).fetchone()
+        tasks = db.execute("SELECT id,title,done,created_at FROM tasks WHERE user_id=? ORDER BY done ASC, created_at DESC", (uid,)).fetchall()
     return jsonify({
         "demo": False,
         "user": {"username": user["username"], "daily_budget": int(user["daily_budget"] or 0), "tutorial_completed": bool(user["tutorial_completed"])},
@@ -279,6 +289,7 @@ def api_overview():
         "week": week_values,
         "categories": [{"name": r["category"], "minutes": int(r["minutes"])} for r in categories],
         "logs": [{"category": r["category"], "minutes": r["minutes"], "note": r["note"], "created": datetime.fromtimestamp(r["created_at"]).astimezone().strftime("Today · %I:%M %p").lstrip("0")} for r in logs],
+        "tasks": [{"id": int(r["id"]), "title": r["title"], "done": bool(r["done"])} for r in tasks],
         "squads": [{"name": r["name"], "code": r["invite_code"], "members": r["members"], "is_owner": bool(r["is_owner"])} for r in squads],
         "leaderboard": sorted(leaderboard, key=lambda x: (-x["points"], x["minutes"])),
         "active_room": dict(active) if active else None,
@@ -342,6 +353,54 @@ def api_tutorial_complete():
         return error
     with connect_db() as db:
         db.execute("UPDATE users SET tutorial_completed=1 WHERE id=?", (user["id"],))
+    return jsonify({"ok": True})
+
+
+@app.post("/api/tasks/create")
+def api_task_create():
+    user, error = require_user()
+    if error:
+        return error
+    data = request.get_json(silent=True) or {}
+    title = str(data.get("title", "")).strip()[:120]
+    if len(title) < 1:
+        return jsonify({"error": "Add a task name first."}), 400
+    with connect_db() as db:
+        cursor = db.execute("INSERT INTO tasks(user_id,title,done,created_at) VALUES(?,?,0,?)", (user["id"], title, now_ts()))
+    return jsonify({"ok": True, "id": cursor.lastrowid})
+
+
+@app.post("/api/tasks/toggle")
+def api_task_toggle():
+    user, error = require_user()
+    if error:
+        return error
+    data = request.get_json(silent=True) or {}
+    try:
+        task_id = int(data.get("id", 0))
+    except (TypeError, ValueError):
+        return jsonify({"error": "Choose a valid task."}), 400
+    with connect_db() as db:
+        task = db.execute("SELECT id,done FROM tasks WHERE id=? AND user_id=?", (task_id, user["id"])).fetchone()
+        if not task:
+            return jsonify({"error": "Task not found."}), 404
+        done = 0 if task["done"] else 1
+        db.execute("UPDATE tasks SET done=?,completed_at=? WHERE id=? AND user_id=?", (done, now_ts() if done else None, task_id, user["id"]))
+    return jsonify({"ok": True, "done": bool(done)})
+
+
+@app.post("/api/tasks/delete")
+def api_task_delete():
+    user, error = require_user()
+    if error:
+        return error
+    data = request.get_json(silent=True) or {}
+    try:
+        task_id = int(data.get("id", 0))
+    except (TypeError, ValueError):
+        return jsonify({"error": "Choose a valid task."}), 400
+    with connect_db() as db:
+        db.execute("DELETE FROM tasks WHERE id=? AND user_id=?", (task_id, user["id"]))
     return jsonify({"ok": True})
 
 
