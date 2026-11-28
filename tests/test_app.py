@@ -80,7 +80,7 @@ class BetterHoursTests(unittest.TestCase):
 
     def test_rejects_invalid_budget(self):
         self.signup()
-        response = self.client.post("/api/budget", json={"budget":10}, headers={"X-CSRF-Token":"test-token"})
+        response = self.client.post("/api/budget", json={"budget":1441}, headers={"X-CSRF-Token":"test-token"})
         self.assertEqual(response.status_code, 400)
 
     def test_create_squad(self):
@@ -133,7 +133,7 @@ class BetterHoursTests(unittest.TestCase):
 
     def test_focus_room_duration_validation(self):
         self.signup()
-        response = self.client.post("/api/focus/start", json={"duration":20}, headers={"X-CSRF-Token":"test-token"})
+        response = self.client.post("/api/focus/start", json={"duration":0}, headers={"X-CSRF-Token":"test-token"})
         self.assertEqual(response.status_code, 400)
 
 
