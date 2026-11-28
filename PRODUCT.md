@@ -16,6 +16,11 @@ People who want to spend less time on distracting apps and more time on school, 
 4. Manual-first honesty. Never imply that a manual log is automatic device tracking.
 5. Offline life is the reward. Do not make the product itself unnecessarily addictive.
 
+## First-run experience
+- Every new account begins with no goal, activity logs, tasks, focus sessions, squad memberships, leaderboard entries or progress history.
+- Features are visible and ready to use immediately; no activation checklist or setup gate.
+- An automatic first-login pointer tour highlights real controls without blocking interaction or creating demo data. It can be skipped and replayed from Settings.
+
 ## MVP
 - Landing page and responsive workspace.
 - Guest demo mode.
