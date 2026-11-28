@@ -91,7 +91,7 @@
     const enabled=Boolean(attention.enabled);
     const awayText=(seconds)=>{const total=Math.max(0,Number(seconds)||0),mins=Math.floor(total/60),rest=total%60;return mins?`${mins}m ${rest}s`:`${rest}s`;};
     const monitorMarkup=`      <section class="bh-monitor-card"><div><div class="bh-focus-kicker">OPTIONAL / PRIVATE TO YOU</div><h3>Focus page monitor</h3><p>When enabled, it only measures when this Better Hours page loses focus and when you return during an active focus session. It cannot see which app or tab you opened.</p><div class="bh-monitor-totals"><span><b>${enabled?(Number(attention.switches_today)||0):"—"}</b> returns today</span><span><b>${enabled?awayText(attention.away_seconds_today):"—"}</b> away today</span></div><div class="bh-monitor-actions"><button type="button" data-action="toggle-attention">${enabled?'Turn monitor off':'Turn monitor on'}</button><button type="button" class="quiet" data-action="clear-attention">Clear totals</button><small>${enabled?'Monitor enabled':'Off by default'} · never shared with your squad</small></div></div><span class="bh-monitor-indicator ${enabled?'on':''}">${enabled?'ON':'OFF'}</span></section>`;
-    const clock=active ? timeText(Math.max(0,active.startedAt+active.duration*60-Date.now()/1000)) : "--:--";
+    const clock=active ? timeText(Math.max(0,active.startedAt+active.duration*60-Date.now()/1000)) : "00:00";
     const timer=active
       ? '<div class="bh-focus-kicker">YOUR SESSION / '+escapeHtml(active.code||"PERSONAL")+'</div><h2>'+escapeHtml(active.title||"Focus session")+'</h2><p>One thing at a time. You set this block of time.</p><div class="bh-focus-clock" id="bh-focus-clock" aria-live="off">'+clock+'</div><div class="bh-focus-status">● SESSION IN PROGRESS</div><button class="bh-focus-secondary" id="bh-focus-end" type="button">End session early</button>'
       : '<div class="bh-focus-kicker">A LITTLE SPACE TO THINK</div><h2>Lock in.<br><em>Let the rest wait.</em></h2><p>Choose your own time and give one task your attention. You can change the length every time.</p><div class="bh-focus-clock" id="bh-focus-clock">00:00</div><div class="bh-focus-fields"><label>Focus length <span>(minutes)</span><input id="bh-focus-minutes" type="number" min="1" max="600" step="1" inputmode="numeric" placeholder="e.g. 35"></label><label>Your task <span>(optional)</span><input id="bh-focus-title" type="text" maxlength="48" placeholder="e.g. Finish my science notes"></label></div><button class="bh-focus-primary" id="bh-focus-start" type="button">Start my focus session ↗</button><small class="bh-focus-hint">1–600 minutes. No presets; you choose the length.</small>';
@@ -220,6 +220,7 @@
   if(focusPanel){
     const observer=new MutationObserver(()=>{
       if(!focusPanel.querySelector(".bh-focus-refresh"))renderFocus();
+      if($("#bh-tour")&&!$("#bh-tour").hidden)setTimeout(positionTour,90);
     });
     observer.observe(focusPanel,{childList:true,subtree:true});
   }
