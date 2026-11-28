@@ -1,37 +1,31 @@
 # Design brief — Better Hours
 
 ## Direction
-A hybrid of a modern gaming community and an editorial lifestyle brand: energetic and social, but not neon arcade or generic productivity SaaS.
+A deliberately monochrome workspace with a strong black-and-white dot motif. The product should feel like a calm editorial tool with a little graphic personality: crisp typography, generous whitespace, sharp contrast and small moments of motion. No colourful gradients, pastel accents or generic productivity-dashboard styling.
 
 ## Visual system
-- Deep forest background, soft chalk/cream canvas and a sharp lime accent.
-- Warm supporting neutrals and muted olive for data visualization.
-- Manrope for compact, confident display typography; DM Sans for readable UI; Instrument Serif for a little human warmth in large italic phrases.
-- Strong typographic hierarchy, visible whitespace and restrained borders.
-- Avoid purple-blue SaaS gradients, Inter-everywhere, card nesting, over-rounded UI, excessive shadows and decorative icon tiles.
+- Palette: near-black, white and a narrow range of neutral greys only.
+- Signature texture: small black dots on light surfaces and white dots on dark surfaces. Use the pattern sparingly so content remains easy to read.
+- Black is reserved for navigation, primary actions and a few strong visual anchors; white is the main workspace surface.
+- Use Manrope for confident display headings and DM Sans for readable interface copy. Keep Instrument Serif only where a restrained editorial contrast helps.
+- Prefer clean alignment, whitespace, crisp 1px borders and modest corner radii. Avoid gradients, coloured cards, excessive shadows and decorative icon tiles.
 
 ## Motion
-- Short, purposeful entrance motion for views and modals.
-- Small button lift and focused progress transitions.
-- No bounce or spring effects on core navigation.
+- Short, purposeful transitions for view changes, focus states and the first-login guide.
+- The first-login guide uses a moving pointer and a highlighted real interface element. Its card is non-blocking; the user can still interact with the app.
 - Respect `prefers-reduced-motion`.
 
 ## Interaction rules
-- A user can understand the current screen-time plan and next action at a glance.
+- New accounts start with a true clean slate: no goal, logs, tasks, sessions, squad memberships, leaderboard entries or progress values.
+- All features remain visible and ready to use. Empty states explain how to begin without asking users to activate the feature first.
+- A first-login tour starts automatically, can be skipped, and can be replayed from Settings. The tour never writes sample data.
 - A visible label distinguishes manual entry from automatic device tracking.
-- Every modal closes with Esc, backdrop click or close button.
-- Forms validate before saving and show a human-readable error.
-- Mobile navigation stays available at the bottom and touch targets remain comfortable.
+- Every modal closes with Esc, backdrop click or close button. Forms validate before saving and show a human-readable error.
+- Mobile navigation stays available and touch targets remain comfortable.
 - Use plain-language empty states that tell users how to get started.
 
 ## Product feel
 Friendly accountability, never surveillance. A missed target is information, not failure. Do not reward the lowest possible time at the expense of sleep, study, work, relationships or necessary communication.
 
-
-## MotionSites reference applied
-The landing page now uses the Reelmark reference's centered headline and arched social-card rail as its signature. The rail is made from original Better Hours activity cards and uses JS-driven curvature, gentle autoplay, drag inertia and keyboard controls. See `MOTIONSITES_NOTES.md` for the adaptation and QA status.
-
-
-## V3 workspace refinement
-
-The V3 workspace moves to a warm-paper canvas with a deep forest navigation rail, a restrained lime action colour and a high-contrast editorial hero. Data cards use quiet borders and readable labels rather than heavy glass effects. The focus-page monitor is visually secondary, explicitly optional and isolated from squad standings.
+## Reference adaptation
+The repository's existing MotionSites-inspired landing structure remains, but sample activity has been replaced with an abstract clean-slate visual. Reference repositories inform layout and interaction principles only; do not copy their assets or branding.
