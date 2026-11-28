@@ -13,9 +13,9 @@ This file is the project's local design brief for future AI coding agents. Treat
 ## Visual direction
 
 - Use a deliberate art direction before coding: define the page's one main message, one visual anchor, typography roles, spacing rhythm, surfaces and interaction states.
-- The current V3 workspace uses warm paper, dark forest, muted botanical greens and a restrained lime accent. Keep contrast readable and reserve lime for active/important states.
+- The current workspace is monochrome: near-black, white and neutral greys only. Use a restrained black/white dot texture as the signature motif. Do not reintroduce green, lime, purple, peach or other colour accents.
 - Use the existing font roles: Manrope / DM Sans for interface and Instrument Serif sparingly for editorial emphasis. Avoid adding fonts without a clear typographic role.
-- Prefer strong hierarchy, generous whitespace, clear alignment and restrained borders over piles of cards, gradients or glass effects.
+- Prefer strong hierarchy, generous whitespace, clear alignment and restrained borders over piles of cards, gradients or glass effects. Use dots sparingly on light and dark surfaces.
 - Motion should clarify state or create a single memorable accent. Avoid constant movement and respect `prefers-reduced-motion`.
 - Build responsive layouts from the smallest viewport upward. Check 360px mobile, 768px tablet and a desktop width around 1440px.
 - Use semantic HTML, visible focus states, useful labels, keyboard operation and sufficient contrast.
