@@ -326,7 +326,7 @@
         if(isDemo)updateGuestLog(data.category,minutes,data.note);else await api('/api/log',{...data,minutes});
         closeModal();await refresh();toast('Check-in saved. Thanks for being honest with yourself.');
       }else if(form.id==='budget-form'){
-        const budget=Number(data.budget);if(!Number.isInteger(budget)||budget<30||budget>600)throw new Error('Choose a limit between 30 and 600 minutes.');
+        const budget=Number(data.budget);if(!Number.isInteger(budget)||budget<0||budget>1440)throw new Error('Choose 0 for no goal, or a daily goal from 1 to 1,440 minutes.');
         if(isDemo){state.user.daily_budget=budget;state.today.remaining=Math.max(0,budget-state.today.used);state.leaderboard[0].budget=budget;saveGuest();}else await api('/api/budget',{budget});closeModal();await refresh();toast('Your plan has been updated.');
       }else if(form.id==='create-squad-form'){
         const name=data.name.trim();if(name.length<2)throw new Error('Use at least two characters.');let code='LOCAL';if(isDemo){code=Math.random().toString(36).slice(2,8).toUpperCase();updateGuestSquad(name,code);}else{const result=await api('/api/squads/create',{name});code=result.code;}closeModal();await refresh();toast(`Squad ready. Invite code: ${code}`);
