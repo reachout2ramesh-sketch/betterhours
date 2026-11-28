@@ -149,9 +149,10 @@
   }
   function renderOverview() {
     const used = state.today.used;
-    const budget = state.user.daily_budget;
-    const remaining = Math.max(0, budget - used);
-    const percent = Math.min(100, used / budget * 100);
+    const budget = Number(state.user.daily_budget) || 0;
+    const hasGoal = budget > 0;
+    const remaining = hasGoal ? Math.max(0, budget - used) : 0;
+    const percent = hasGoal ? Math.min(100, used / budget * 100) : 0;
     const attention = state.attention || { enabled: false, switches_today: 0, away_seconds_today: 0 };
     $('#view-overview').innerHTML = `
       <div class="page-intro v3-page-intro">
@@ -162,7 +163,7 @@
         <section class="hero-panel v3-hero-panel">
           <div class="panel-kicker">TODAY'S PERSONAL PLAN <span>${dateLabel().slice(0, 3)}</span></div>
           <div class="v3-hero-copy"><h2>Keep space for<br><em>what matters.</em></h2><p>Your goal is a guide, not a grade. Adjust it when your day changes.</p></div>
-          <div class="budget-row"><div class="mini-ring"><svg viewBox="0 0 84 84"><circle class="base" cx="42" cy="42" r="36"/><circle class="value" cx="42" cy="42" r="36" style="stroke-dashoffset:${226-(226*percent/100)}"/></svg><div class="mini-ring-label"><b>${Math.round(percent)}%</b><small>USED</small></div></div><div class="budget-copy"><strong>${minutesText(remaining)} left</strong><span>${minutesText(used)} of ${minutesText(budget)} in your plan</span><br><a href="#" data-action="budget">Adjust your plan ↗</a></div></div>
+          <div class="budget-row"><div class="mini-ring"><svg viewBox="0 0 84 84"><circle class="base" cx="42" cy="42" r="36"/><circle class="value" cx="42" cy="42" r="36" style="stroke-dashoffset:${226-(226*percent/100)}"/></svg><div class="mini-ring-label"><b>${hasGoal?`${Math.round(percent)}%`:'—'}</b><small>${hasGoal?'USED':'NO GOAL'}</small></div></div><div class="budget-copy"><strong>${hasGoal?`${minutesText(remaining)} left`:'No daily goal yet'}</strong><span>${hasGoal?`${minutesText(used)} of ${minutesText(budget)} in your plan`:`${minutesText(used)} logged today · set a goal whenever you like`}</span><br><a href="#" data-action="budget">${hasGoal?'Adjust your plan':'Set a daily goal'} ↗</a></div></div>
           <div class="v3-hero-orbit" aria-hidden="true">✳</div>
         </section>
         <div class="summary-stack v3-summary-stack">
