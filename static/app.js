@@ -17,25 +17,26 @@
   let attentionFlushPromise = null;
 
   const seed = () => ({
-    user: { username: 'Guest', daily_budget: 120 },
-    today: { used: 68, remaining: 52 },
-    week: [96, 122, 88, 114, 72, 92, 68],
-    categories: [{name:'Social',minutes:28},{name:'Video',minutes:22},{name:'Gaming',minutes:12},{name:'Browsing',minutes:6}],
-    logs: [{category:'Social',minutes:18,note:'A little catch-up',created:'Today · 9:30 AM'},{category:'Video',minutes:22,note:'Video break',created:'Today · 1:15 PM'},{category:'Gaming',minutes:28,note:'After-school match',created:'Today · 4:20 PM'}],
-    squads: [{name:'The Side Quest',code:'SIDE42',members:4,is_owner:true}],
-    leaderboard: [{name:'You',initials:'Y',minutes:68,budget:120,points:240,you:true},{name:'Mira',initials:'M',minutes:74,budget:120,points:225},{name:'Dev',initials:'D',minutes:92,budget:150,points:205},{name:'Sam',initials:'S',minutes:96,budget:120,points:190}],
-    active_room: null, weekly_focus: 95,
+    user: { username: window.BH_USER || 'Guest', daily_budget: 0, tutorial_completed: true },
+    today: { used: 0, remaining: null },
+    week: [0, 0, 0, 0, 0, 0, 0],
+    categories: [], logs: [], tasks: [], squads: [], leaderboard: [],
+    active_room: null, weekly_focus: 0,
     attention: { enabled: false, switches_today: 0, away_seconds_today: 0 }
   });
   const loadGuest = () => {
     try {
+      if (localStorage.getItem('bh-clean-slate-v1') !== '1') {
+        localStorage.removeItem('bh-demo-state');
+        localStorage.setItem('bh-clean-slate-v1', '1');
+      }
       const saved = JSON.parse(localStorage.getItem('bh-demo-state'));
       if (!saved) return seed();
       const defaults = seed();
-      return { ...defaults, ...saved, attention: { ...defaults.attention, ...(saved.attention || {}) } };
+      return { ...defaults, ...saved, tasks: Array.isArray(saved.tasks) ? saved.tasks : [], attention: { ...defaults.attention, ...(saved.attention || {}) } };
     } catch { return seed(); }
   };
-  const saveGuest = () => { if (isDemo) localStorage.setItem('bh-demo-state', JSON.stringify(state)); };
+    const saveGuest = () => { if (isDemo) localStorage.setItem('bh-demo-state', JSON.stringify(state)); };
   const api = async (url, body) => {
     const response = await fetch(url, { method: body ? 'POST' : 'GET', headers: body ? {'Content-Type':'application/json','X-CSRF-Token':csrf} : {}, body: body ? JSON.stringify(body) : undefined });
     const data = await response.json().catch(() => ({}));
@@ -130,6 +131,7 @@
   }
 
   function weekBars(values, large = false) {
+    if (!values.some(value => Number(value) > 0)) return '<div class="empty-state">Your week is clear. Check in whenever you want to start seeing a pattern.</div>';
     const max = Math.max(120, ...values, 1);
     const days = Array.from({length:7}, (_, i) => { const d = new Date(); d.setDate(d.getDate() - (6-i)); return d.toLocaleDateString(undefined, {weekday:'short'}).slice(0,1); });
     return `<div class="${large?'progress-bars':'week-bars'}">${values.map((value,index) => `<div class="bar-day ${index===6?'today':''}"><div class="bar-track"><i style="height:${Math.max(4,Math.round((value/max)*100))}%"></i></div><small>${days[index]}</small></div>`).join('')}</div>`;
@@ -167,13 +169,14 @@
           <div class="v3-hero-orbit" aria-hidden="true">✳</div>
         </section>
         <div class="summary-stack v3-summary-stack">
-          <section class="summary-card v3-summary-card"><div class="summary-card-top"><span>FOCUS TIME THIS WEEK</span><span>◷</span></div><div><div class="summary-card-value">${minutesText(state.weekly_focus)}</div><div class="summary-card-note">Time you chose to protect</div></div></section>
-          <section class="summary-card v3-summary-card"><div class="summary-card-top"><span>YOUR SQUAD</span><span>✳</span></div><div><div class="summary-card-value">${state.squads.length?state.squads[0].members:0}<small> people</small></div><div class="summary-card-note">${state.squads.length?escapeHtml(state.squads[0].name):'Start a group with your people'}</div></div></section>
+          <section class="summary-card v3-summary-card"><div class="summary-card-top"><span>FOCUS TIME THIS WEEK</span><span>◷</span></div><div><div class="summary-card-value">${state.weekly_focus?minutesText(state.weekly_focus):'—'}</div><div class="summary-card-note">${state.weekly_focus?'Time you chose to protect':'No sessions yet'}</div></div></section>
+          <section class="summary-card v3-summary-card"><div class="summary-card-top"><span>YOUR TASKS</span><span>□</span></div><div><div class="summary-card-value">${(state.tasks||[]).filter(t=>!t.done).length}<small> open</small></div><div class="summary-card-note">${(state.tasks||[]).length?'A little list, at your pace':'Nothing added yet'}</div></div><button class="summary-card-link" data-view-link="tasks">Open tasks ↗</button></section>
+          <section class="summary-card v3-summary-card"><div class="summary-card-top"><span>YOUR SQUAD</span><span>✳</span></div><div><div class="summary-card-value">${state.squads.length?state.squads[0].members:0}<small> people</small></div><div class="summary-card-note">${state.squads.length?escapeHtml(state.squads[0].name):'No memberships yet'}</div></div></section>
           <section class="summary-card v3-summary-card v3-attention-summary"><div class="summary-card-top"><span>RETURNS TO FOCUS PAGE</span><span>↗</span></div><div><div class="summary-card-value">${Number(attention.switches_today)||0}<small> times</small></div><div class="summary-card-note">${durationText(attention.away_seconds_today)} away today · ${attention.enabled?'monitor opted in':'monitor off'}</div></div><button class="summary-card-link" data-view-link="focus">View focus monitor ↗</button></section>
         </div>
       </div>
       <div class="below-grid v3-below-grid"><section class="content-card v3-content-card"><div class="content-head"><h3>Your week, at a glance</h3><a href="#" data-view-link="progress">See progress ↗</a></div>${weekBars(state.week)}<div class="v3-card-footnote">Manual check-ins · Minutes by day</div></section><section class="content-card v3-content-card"><div class="content-head"><h3>Where time went</h3><span class="v3-meta-label">TODAY</span></div>${categoryBars(state.categories)}</section></div>
-      <div class="below-grid v3-below-grid"><section class="content-card v3-content-card"><div class="content-head"><h3>Latest check-ins</h3><button data-action="log">＋ Add one</button></div>${logRows()}</section><section class="content-card v3-content-card"><div class="content-head"><h3>Squad check-in</h3><a href="#" data-view-link="squads">Open squad ↗</a></div><div class="squad-strip"><div class="squad-members"><span>M</span><span>D</span><span>A</span><span>S</span></div><div class="squad-text"><b>${state.squads.length?escapeHtml(state.squads[0].name):'Your people, here'}</b><small>${state.squads.length?`${state.squads[0].members} members · goals, together`:'Create a squad or join one'}</small></div><a href="#" class="squad-view-link" data-view-link="squads">↗</a></div><div style="margin-top:18px">${leaderRows()}</div></section></div>`;
+      <div class="below-grid v3-below-grid"><section class="content-card v3-content-card"><div class="content-head"><h3>Latest check-ins</h3><button data-action="log">＋ Add one</button></div>${logRows()}</section><section class="content-card v3-content-card"><div class="content-head"><h3>Squad check-in</h3><a href="#" data-view-link="squads">Open squad ↗</a></div><div class="squad-strip"><div class="squad-members">${state.squads.length?'<span>•</span>':'<span class="squad-empty-dot">·</span>'}</div><div class="squad-text"><b>${state.squads.length?escapeHtml(state.squads[0].name):'No squad yet'}</b><small>${state.squads.length?`${state.squads[0].members} members · goals, together`:'Create or join one whenever you want'}</small></div><a href="#" class="squad-view-link" data-view-link="squads">↗</a></div><div style="margin-top:18px">${leaderRows()}</div></section></div>`;
   }
   function renderSquads() {
     const squad = state.squads[0];
@@ -198,16 +201,23 @@
     updateAttentionIndicator();
     if (active && !active.completed) startCountdown(active);
   }
+  function renderTasks() {
+    const tasks = state.tasks || [];
+    const pending = tasks.filter(task => !task.done);
+    const done = tasks.filter(task => task.done);
+    const row = task => `<div class="task-row ${task.done?'is-done':''}"><button type="button" class="task-check" data-task-toggle="${task.id}" aria-label="${task.done?'Mark as open':'Mark as complete'}" aria-pressed="${task.done}">${task.done?'✓':''}</button><span>${escapeHtml(task.title)}</span><button type="button" class="task-delete" data-task-delete="${task.id}" aria-label="Delete task">×</button></div>`;
+    $('#view-tasks').innerHTML = `<div class="page-intro"><div><div class="section-kicker">ONE THING AT A TIME</div><h1>Your little <em>list.</em></h1><p>Keep the next useful thing somewhere easy to find. No pressure to fill it up.</p></div><div class="page-actions"><button class="button button-ink button-compact" data-action="add-task">＋ Add a task</button></div></div><div class="tasks-layout"><section class="content-card tasks-card"><div class="content-head"><h3>To do</h3><span class="v3-meta-label">${pending.length} OPEN</span></div>${pending.length?pending.map(row).join(''):'<div class="empty-state">Nothing here yet. Add a task whenever one comes to mind.</div>'}</section><section class="content-card tasks-card"><div class="content-head"><h3>Completed</h3><span class="v3-meta-label">${done.length} DONE</span></div>${done.length?done.map(row).join(''):'<div class="empty-state">Completed tasks will appear here.</div>'}</section></div>`;
+  }
   function renderProgress() {
     const total = state.week.reduce((a,b)=>a+b,0); const avg = Math.round(total/7);
     const completed = state.weekly_focus;
-    $('#view-progress').innerHTML = `<div class="page-intro"><div><div class="section-kicker">NOTICE THE GOOD CHANGES</div><h1>Look how far <em>you've come.</em></h1><p>Progress isn't a straight line. It's a pattern you can learn from.</p></div></div><div class="progress-grid"><section class="progress-chart-card"><div class="content-head"><h3>Screen time this week</h3><span style="font-size:8px;color:#899486">MINUTES / DAY</span></div>${weekBars(state.week,true)}<div class="progress-summary"><div class="progress-stat"><b>${minutesText(total)}</b><small>Logged this week</small></div><div class="progress-stat"><b>${minutesText(avg)}</b><small>Daily average</small></div><div class="progress-stat"><b>${minutesText(completed)}</b><small>Focus completed</small></div></div></section><section class="progress-chart-card"><div class="content-head"><h3>Your categories</h3><span style="font-size:8px;color:#899486">TODAY</span></div>${categoryBars(state.categories)}<div class="empty-state" style="margin-top:20px">As you log more check-ins, you'll spot the apps and moments that take more time than you planned.</div></section></div><section class="content-card" style="margin-top:15px"><div class="content-head"><h3>A note worth keeping</h3><span>✳</span></div><p style="font:italic 400 22px/1.25 var(--serif);color:#4d6140;margin:0">“The goal isn't to use your phone perfectly. It's to make more room for the things you care about.”</p></section>`;
+    $('#view-progress').innerHTML = `<div class="page-intro"><div><div class="section-kicker">NOTICE THE GOOD CHANGES</div><h1>Your progress, <em>in time.</em></h1><p>Patterns appear as you add real check-ins and finish focus sessions.</p></div></div><div class="progress-grid"><section class="progress-chart-card"><div class="content-head"><h3>Screen time this week</h3><span class="v3-meta-label">MINUTES / DAY</span></div>${weekBars(state.week,true)}<div class="progress-summary"><div class="progress-stat"><b>${minutesText(total)}</b><small>Logged this week</small></div><div class="progress-stat"><b>${minutesText(avg)}</b><small>Daily average</small></div><div class="progress-stat"><b>${completed?minutesText(completed):'—'}</b><small>Focus completed</small></div></div></section><section class="progress-chart-card"><div class="content-head"><h3>Your categories</h3><span class="v3-meta-label">TODAY</span></div>${categoryBars(state.categories)}</section></div><section class="content-card" style="margin-top:15px"><div class="content-head"><h3>A note worth keeping</h3><span>·</span></div><p class="progress-note">The goal isn't to use your phone perfectly. It's to make more room for the things you care about.</p></section>`;
   }
   function setView(view) {
     selectedView = view;
     $$('.view-panel').forEach(el=>el.classList.toggle('active',el.id===`view-${view}`));
     $$('.side-link').forEach(el=>el.classList.toggle('active',el.dataset.view===view));
-    if (view==='overview') renderOverview(); if(view==='squads')renderSquads(); if(view==='focus')renderFocus(); if(view==='progress')renderProgress();
+    if (view==='overview') renderOverview(); if(view==='tasks')renderTasks(); if(view==='squads')renderSquads(); if(view==='focus')renderFocus(); if(view==='progress')renderProgress();
     window.scrollTo({top:0,behavior:'smooth'});
   }
   async function refresh() {
@@ -216,6 +226,7 @@
     $('#profile-name').textContent = state.user.username;
     $('#profile-avatar').textContent = state.user.username.slice(0,1).toUpperCase();
     $('#squad-count').textContent = state.squads.length;
+    $('#task-count').textContent = (state.tasks||[]).filter(task=>!task.done).length;
     $('#top-date').textContent = `${dateLabel()} / YOUR SPACE`;
     if (state.active_room && !activeRoom) activeRoom = {code:state.active_room.code,title:state.active_room.title,duration:state.active_room.duration_minutes,startedAt:state.active_room.started_at};
     setView(selectedView);
@@ -226,12 +237,13 @@
   }
   function closeModal(){ $('#modal-backdrop').hidden=true; document.body.style.overflow=''; }
   function updateGuestLog(category,minutes,note){
-    const item={category,minutes,note,created:'Just now'}; state.logs.unshift(item); state.today.used+=minutes; state.today.remaining=Math.max(0,state.user.daily_budget-state.today.used); state.week[6]+=minutes;
+    const item={category,minutes,note,created:'Just now'}; state.logs.unshift(item); state.today.used+=minutes; state.today.remaining=state.user.daily_budget?Math.max(0,state.user.daily_budget-state.today.used):null; state.week[6]+=minutes;
     const cat=state.categories.find(c=>c.name===category); if(cat)cat.minutes+=minutes;else state.categories.push({name:category,minutes});
-    state.leaderboard[0].minutes+=minutes; saveGuest();
+    saveGuest();
   }
-  function updateGuestSquad(name,code){state.squads.unshift({name,code,members:1,is_owner:true});state.leaderboard=[{name:'You',initials:'Y',minutes:state.today.used,budget:state.user.daily_budget,points:240,you:true}];saveGuest();}
+  function updateGuestSquad(name,code){state.squads.unshift({name,code,members:1,is_owner:true});saveGuest();}
   function showLogModal(){modal({title:'Log screen time',description:'A quick, honest check-in. No judgement and no automatic tracking yet.',content:`<form class="modal-form" id="log-form"><label>What pulled your attention?<select name="category"><option>Social</option><option>Video</option><option>Gaming</option><option>Browsing</option><option>Other</option></select></label><label>How many minutes?<input type="number" name="minutes" min="1" max="600" placeholder="e.g. 25" required></label><label>Optional note<input name="note" maxlength="80" placeholder="What was happening? (optional)"></label><button class="button button-dark button-full" type="submit">Save check-in ↗</button></form>`});}
+  function showTaskModal(){modal({title:'Add a task',kicker:'ONE SMALL NEXT STEP',description:'Keep it short and useful. You can edit your list whenever you want.',content:`<form class="modal-form" id="task-form"><label>Task name<input name="title" maxlength="120" placeholder="What would you like to do?" required></label><button class="button button-dark button-full" type="submit">Add task ↗</button></form>`});}
   function showBudgetModal(){modal({title:'Set your own daily goal',kicker:'YOUR PLAN, YOUR CALL',description:'Choose any number of minutes from 1 to 1,440, or enter 0 to remove the goal. You can change it whenever you like.',content:`<form class="modal-form" id="budget-form"><label>Daily goal (minutes)<input type="number" name="budget" min="0" max="1440" step="1" placeholder="e.g. 120" value="${state.user.daily_budget||''}" required></label><small class="form-hint">0 means no daily goal. This is a guide, not a grade.</small><button class="button button-dark button-full" type="submit">Save my goal ↗</button></form>`});}
   function showSquadModal(join=false){modal({title:join?'Join your people':'Start a squad',kicker:join?"YOU'RE INVITED":'GOOD THINGS ARE BETTER SHARED',description:join?'Enter the invite code a friend shared with you.':'Give your group a name and invite friends with a short code.',content:join?`<form class="modal-form" id="join-squad-form"><label>Squad invite code<input name="code" placeholder="e.g. SIDE42" maxlength="6" required></label><button class="button button-dark button-full" type="submit">Join squad ↗</button></form>`:`<form class="modal-form" id="create-squad-form"><label>Squad name<input name="name" placeholder="The Side Quest" maxlength="36" required></label><button class="button button-dark button-full" type="submit">Create my squad ↗</button></form>`});}
   function startCountdown(room) {
@@ -263,7 +275,7 @@
   }
   async function handleAction(action, target){
     try {
-      if(action==='log')return showLogModal(); if(action==='budget')return showBudgetModal(); if(action==='create-squad')return showSquadModal(false); if(action==='join-squad')return showSquadModal(true);
+      if(action==='log')return showLogModal(); if(action==='budget')return showBudgetModal(); if(action==='add-task')return showTaskModal(); if(action==='create-squad')return showSquadModal(false); if(action==='join-squad')return showSquadModal(true);
       if (action === 'toggle-attention') {
         const enabled = !attentionEnabled();
         if (!enabled) {
@@ -305,6 +317,8 @@
     const nav=event.target.closest('[data-view]'); if(nav){setView(nav.dataset.view);return;}
     const viewLink=event.target.closest('[data-view-link]');if(viewLink){event.preventDefault();setView(viewLink.dataset.viewLink);return;}
     const action=event.target.closest('[data-action]');if(action){event.preventDefault();await handleAction(action.dataset.action,action);return;}
+    const taskToggle=event.target.closest('[data-task-toggle]');if(taskToggle){const id=Number(taskToggle.dataset.taskToggle);try{if(isDemo){const task=state.tasks.find(t=>t.id===id);if(task)task.done=!task.done;saveGuest();}else await api('/api/tasks/toggle',{id});await refresh();}catch(error){toast(error.message);}return;}
+    const taskDelete=event.target.closest('[data-task-delete]');if(taskDelete){const id=Number(taskDelete.dataset.taskDelete);try{if(isDemo){state.tasks=state.tasks.filter(t=>t.id!==id);saveGuest();}else await api('/api/tasks/delete',{id});await refresh();}catch(error){toast(error.message);}return;}
     const duration=event.target.closest('[data-duration]');if(duration){selectedDuration=Number(duration.dataset.duration);renderFocus();return;}
   });
   $('#modal-close')?.addEventListener('click',closeModal);$('#modal-backdrop')?.addEventListener('click',e=>{if(e.target.id==='modal-backdrop')closeModal();});document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();});
@@ -320,7 +334,7 @@
     flushAttention(true);
   });
   document.addEventListener('submit',async event=>{
-    const form=event.target;if(!form.matches('#log-form,#budget-form,#create-squad-form,#join-squad-form,#join-focus-form'))return;event.preventDefault();const data=Object.fromEntries(new FormData(form).entries());
+    const form=event.target;if(!form.matches('#log-form,#budget-form,#task-form,#create-squad-form,#join-squad-form,#join-focus-form'))return;event.preventDefault();const data=Object.fromEntries(new FormData(form).entries());
     try{
       if(form.id==='log-form'){
         const minutes=Number(data.minutes);if(!Number.isInteger(minutes)||minutes<1||minutes>600)throw new Error('Enter between 1 and 600 minutes.');
@@ -329,6 +343,10 @@
       }else if(form.id==='budget-form'){
         const budget=Number(data.budget);if(!Number.isInteger(budget)||budget<0||budget>1440)throw new Error('Choose 0 for no goal, or a daily goal from 1 to 1,440 minutes.');
         if(isDemo){state.user.daily_budget=budget;state.today.remaining=Math.max(0,budget-state.today.used);state.leaderboard[0].budget=budget;saveGuest();}else await api('/api/budget',{budget});closeModal();await refresh();toast('Your plan has been updated.');
+      }else if(form.id==='task-form'){
+        const title=data.title.trim();if(!title)throw new Error('Add a task name first.');
+        if(isDemo){const id=Date.now();state.tasks.unshift({id,title,done:false});saveGuest();}else await api('/api/tasks/create',{title});
+        closeModal();await refresh();toast('Task added.');
       }else if(form.id==='create-squad-form'){
         const name=data.name.trim();if(name.length<2)throw new Error('Use at least two characters.');let code='LOCAL';if(isDemo){code=Math.random().toString(36).slice(2,8).toUpperCase();updateGuestSquad(name,code);}else{const result=await api('/api/squads/create',{name});code=result.code;}closeModal();await refresh();toast(`Squad ready. Invite code: ${code}`);
       }else if(form.id==='join-squad-form'){
@@ -338,6 +356,6 @@
       }
     }catch(error){toast(error.message);}
   });
-  async function boot(){try{state=isDemo?loadGuest():await api('/api/overview');if(!state.user)state.user={username:window.BH_USER||'Guest',daily_budget:120};state.attention={enabled:false,switches_today:0,away_seconds_today:0,...(state.attention||{})};if(isDemo)state.demo=true;if(state.active_room&&!activeRoom)activeRoom={code:state.active_room.code,title:state.active_room.title,duration:state.active_room.duration_minutes,startedAt:state.active_room.started_at,completed:false};$('#profile-name').textContent=state.user.username;$('#profile-avatar').textContent=state.user.username.slice(0,1).toUpperCase();$('#squad-count').textContent=state.squads.length;$('#top-date').textContent=`${dateLabel()} / YOUR SPACE`;renderOverview();updateAttentionIndicator();}catch(error){toast(error.message);}}
+  async function boot(){try{state=isDemo?loadGuest():await api('/api/overview');if(!state.user)state.user={username:window.BH_USER||'Guest',daily_budget:0,tutorial_completed:false};state.tasks=Array.isArray(state.tasks)?state.tasks:[];state.attention={enabled:false,switches_today:0,away_seconds_today:0,...(state.attention||{})};if(isDemo)state.demo=true;if(state.active_room&&!activeRoom)activeRoom={code:state.active_room.code,title:state.active_room.title,duration:state.active_room.duration_minutes,startedAt:state.active_room.started_at,completed:false};$('#profile-name').textContent=state.user.username;$('#profile-avatar').textContent=state.user.username.slice(0,1).toUpperCase();$('#squad-count').textContent=state.squads.length;$('#task-count').textContent=state.tasks.filter(t=>!t.done).length;$('#top-date').textContent=`${dateLabel()} / YOUR SPACE`;renderOverview();updateAttentionIndicator();}catch(error){toast(error.message);}}
   boot();
 })();
