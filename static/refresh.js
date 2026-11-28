@@ -13,41 +13,71 @@
   };
   let focusRoom = null, timerId = null, soundContext = null, soundMaster = null;
   let soundNodes = [], soundLoop = null, activeSound = "", soundPlaying = false, volume = 0.32;
-  let tourIndex = 0, tourSlides = [
-    ["01 / YOUR SPACE","Welcome to your fresh start.","This is your space to plan a little better, focus when you need to, and notice what works. There is no perfect routine to copy.","A fresh page. Your pace."],
-    ["02 / YOUR DAILY GOAL","Set a goal that fits your day.","Choose any number of minutes, change it whenever you need, or remove the goal entirely. It is a guide, not a grade.","Your goal. Your number."],
-    ["03 / FOCUS YOUR WAY","Your timer. Your length. Your task.","Enter the number of minutes that works for you, name your task, and start. You can end a session early—no guilt, no penalty.","Any length you choose."],
-    ["04 / CHOOSE A SOUND","Make the space feel right.","Play white, pink or brown noise, gentle generated rain, or an original lo-fi loop made in your browser. You control the volume.","Noise · Rain · Original lo-fi"],
-    ["05 / COME BACK WHEN IT HELPS","A better rhythm, not another streak.","Your progress helps you spot patterns. Squads are optional. There are no streaks to protect or reminders designed to pull you back. Come back when a fresh start would help.","Small steps still count."]
+  let tourIndex = 0;
+  const tourSlides = [
+    {view:"overview",selector:'.side-link[data-view="overview"]',kicker:"01 / YOUR HOME",title:"This is your home base.",body:"Your day starts here. Everything stays empty until you choose to add something. No sample progress, no pressure.",note:"A fresh page. Your pace."},
+    {view:"overview",selector:".v3-hero-panel",kicker:"02 / YOUR DAILY GOAL",title:"Set a goal only when you want.",body:"Choose a daily screen-time goal that fits your real life. Leave it blank for now, change it later, or remove it.",note:"Your goal is a guide, not a grade."},
+    {view:"tasks",selector:'.side-link[data-view="tasks"]',kicker:"03 / YOUR TASKS",title:"Keep the next thing in view.",body:"Add tasks when they are useful. You can leave this list completely empty; nothing is pre-filled.",note:"One task is enough to begin."},
+    {view:"focus",selector:".bh-focus-card",kicker:"04 / FOCUS ROOM",title:"Choose your own focus time.",body:"Enter any duration, add an optional task name, and start only when you are ready. The timer begins at zero.",note:"No fixed routine. You choose."},
+    {view:"focus",selector:".bh-sound-card",kicker:"05 / YOUR SOUND",title:"A soundtrack, if you want one.",body:"White, pink and brown noise, generated rain, and original lo-fi are ready here. Nothing plays automatically.",note:"Nothing playing until you press Play."},
+    {view:"focus",selector:".bh-monitor-card",kicker:"06 / YOUR PRIVACY",title:"The focus monitor is optional.",body:"It is off by default. If you turn it on, it only counts when this page loses focus and when you return during an active session. It cannot see other apps or tabs.",note:"Private to you. Never shared."},
+    {view:"squads",selector:'.side-link[data-view="squads"]',kicker:"07 / YOUR PEOPLE",title:"Squads are yours to create.",body:"Create a squad or join with a friend's code whenever you like. No members or leaderboard entries are invented for you.",note:"Together, only when you choose."},
+    {view:"progress",selector:'.side-link[data-view="progress"]',kicker:"08 / YOUR PROGRESS",title:"Real activity builds your picture.",body:"Your charts and summaries fill in as you log real check-ins and complete focus sessions. Until then, they stay empty.",note:"No fake stats. No streak pressure."}
   ];
-  function toast(message) {
-    const node = $("#toast");
-    if (node) { node.textContent = message; node.classList.add("show"); setTimeout(() => node.classList.remove("show"), 2600); }
-  }
   function ensureTour() {
     if ($("#bh-tour")) return;
     const node=document.createElement("div");
     node.id="bh-tour"; node.className="bh-tour-backdrop"; node.hidden=true;
-    node.innerHTML='<section class="bh-tour-card" role="dialog" aria-modal="true" aria-labelledby="bh-tour-title"><div class="bh-tour-brand"><span>betterhours</span><small id="bh-tour-count">1 of 5</small></div><div id="bh-tour-content" aria-live="polite"></div><div class="bh-tour-actions"><button type="button" id="bh-tour-skip">Skip tour</button><div><button type="button" id="bh-tour-back">Back</button><button type="button" id="bh-tour-next">Next</button></div></div></section>';
+    node.innerHTML='<div class="bh-tour-pointer" aria-hidden="true">➤</div><section class="bh-tour-card" role="dialog" aria-modal="false" aria-labelledby="bh-tour-title"><div class="bh-tour-brand"><span>betterhours <i>•</i></span><small id="bh-tour-count">1 of 8</small></div><div id="bh-tour-content" aria-live="polite"></div><div class="bh-tour-actions"><button type="button" id="bh-tour-skip">Skip tour</button><div><button type="button" id="bh-tour-back">Back</button><button type="button" id="bh-tour-next">Next</button></div></div></section>';
     document.body.appendChild(node);
     $("#bh-tour-skip").addEventListener("click", finishTour);
-    $("#bh-tour-back").addEventListener("click",()=>{tourIndex=Math.max(0,tourIndex-1);renderTour();});
-    $("#bh-tour-next").addEventListener("click",()=>{if(tourIndex<tourSlides.length-1){tourIndex++;renderTour();}else finishTour();});
-    $("#bh-tour").addEventListener("click",e=>{if(e.target.id==="bh-tour")finishTour();});
+    $("#bh-tour-back").addEventListener("click",()=>{tourIndex=Math.max(0,tourIndex-1);moveTourToStep();});
+    $("#bh-tour-next").addEventListener("click",()=>{if(tourIndex<tourSlides.length-1){tourIndex++;moveTourToStep();}else finishTour();});
+    document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#bh-tour").hidden)finishTour();});
   }
   function renderTour() {
     const slide=tourSlides[tourIndex], body=$("#bh-tour-content");
     if(!body)return;
-    body.innerHTML='<div class="bh-tour-kicker">'+slide[0]+'</div><h2 id="bh-tour-title">'+slide[1]+'</h2><p>'+slide[2]+'</p><div class="bh-tour-visual">'+slide[3]+'</div><div class="bh-tour-progress">'+tourSlides.map((_,i)=>'<i class="'+(i<=tourIndex?'done':'')+'"></i>').join("")+'</div>';
+    body.innerHTML='<div class="bh-tour-kicker">'+slide.kicker+'</div><h2 id="bh-tour-title">'+slide.title+'</h2><p>'+slide.body+'</p><div class="bh-tour-visual">'+slide.note+'</div><div class="bh-tour-progress">'+tourSlides.map((_,i)=>'<i class="'+(i<=tourIndex?'done':'')+'"></i>').join("")+'</div>';
     $("#bh-tour-count").textContent=(tourIndex+1)+" of "+tourSlides.length;
     $("#bh-tour-back").disabled=tourIndex===0;
-    $("#bh-tour-next").textContent=tourIndex===tourSlides.length-1?"Let's go":"Next";
+    $("#bh-tour-next").textContent=tourIndex===tourSlides.length-1?"Finish":"Next";
+  }
+  function positionTour() {
+    const overlay=$("#bh-tour"), card=$(".bh-tour-card",overlay), pointer=$(".bh-tour-pointer",overlay);
+    if(!overlay||overlay.hidden||!card||!pointer)return;
+    document.querySelectorAll(".bh-tour-target").forEach(el=>el.classList.remove("bh-tour-target"));
+    const slide=tourSlides[tourIndex], target=document.querySelector(slide.selector);
+    if(!target){card.style.left="50%";card.style.top="auto";card.style.bottom="22px";card.style.transform="translateX(-50%)";pointer.hidden=true;return;}
+    pointer.hidden=false;
+    const rect=target.getBoundingClientRect();
+    if(rect.top<90||rect.bottom>window.innerHeight-90){target.scrollIntoView({block:"center",behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});}
+    requestAnimationFrame(()=>{
+      const r=target.getBoundingClientRect(), width=Math.min(370,window.innerWidth-28);
+      target.classList.add("bh-tour-target");
+      card.style.width=width+"px";card.style.transform="none";
+      const left=Math.max(14,Math.min(window.innerWidth-width-14,r.left+(r.width-width)/2));
+      const cardHeight=card.offsetHeight;
+      let top=r.bottom+18;
+      if(top+cardHeight>window.innerHeight-14)top=r.top-cardHeight-18;
+      top=Math.max(14,Math.min(window.innerHeight-cardHeight-14,top));
+      card.style.left=left+"px";card.style.top=top+"px";card.style.bottom="auto";
+      pointer.style.left=Math.max(14,Math.min(window.innerWidth-42,r.left+r.width/2-13))+"px";
+      pointer.style.top=Math.max(10,r.top-27)+"px";
+    });
+  }
+  function moveTourToStep() {
+    renderTour();
+    const slide=tourSlides[tourIndex], nav=$('.side-link[data-view="'+slide.view+'"]');
+    if(nav&&!nav.classList.contains("active"))nav.click();
+    requestAnimationFrame(()=>requestAnimationFrame(positionTour));
   }
   function showTour() {
-    ensureTour(); tourIndex=0; renderTour(); $("#bh-tour").hidden=false; document.body.classList.add("bh-tour-open");
+    ensureTour(); tourIndex=0; $("#bh-tour").hidden=false; document.body.classList.add("bh-tour-open"); moveTourToStep();
   }
   async function finishTour() {
     const overlay=$("#bh-tour"); if(overlay)overlay.hidden=true;
+    document.querySelectorAll(".bh-tour-target").forEach(el=>el.classList.remove("bh-tour-target"));
     document.body.classList.remove("bh-tour-open");
     if(!demo){try{await api("/api/tutorial/complete",{});}catch(e){toast("Tour closed. It may appear again next time.");}}
   }
@@ -176,7 +206,7 @@
     if(topbar&&!$("#bh-tour-replay")){const b=document.createElement("button");b.id="bh-tour-replay";b.className="bh-tour-replay";b.type="button";b.textContent="Quick tour ↗";topbar.insertBefore(b,topbar.firstChild);}
   }
   document.addEventListener("click",async e=>{
-    const t=e.target.closest("#bh-tour-replay");if(t){showTour();return;}
+    const t=e.target.closest("#bh-tour-replay,#bh-settings-tour");if(t){showTour();return;}
     const start=e.target.closest("#bh-focus-start");if(start){await startFocus();return;}
     const end=e.target.closest("#bh-focus-end");if(end){await endFocus();return;}
     const sound=e.target.closest("[data-bh-sound]");if(sound){if(activeSound===sound.dataset.bhSound&&soundPlaying)stopSound();else await playSound(sound.dataset.bhSound);updateSoundControls();return;}
@@ -201,6 +231,8 @@
       if(data.active_room)focusRoom={code:data.active_room.code,title:data.active_room.title,duration:Number(data.active_room.duration_minutes),startedAt:Number(data.active_room.started_at),completed:false};
     } catch(e) {}
   }
+  window.addEventListener("resize",()=>{if($("#bh-tour")&&!$("#bh-tour").hidden)positionTour();});
+  document.addEventListener("scroll",()=>{if($("#bh-tour")&&!$("#bh-tour").hidden)positionTour();},{passive:true});
   document.addEventListener("DOMContentLoaded",injectQuickTour);
   setTimeout(injectQuickTour,50);
   init();
