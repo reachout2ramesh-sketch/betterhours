@@ -1,0 +1,342 @@
+(() => {
+  const $ = (selector, root = document) => root.querySelector(selector);
+  const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+  const isDemo = Boolean(window.BH_IS_DEMO);
+  const csrf = $('meta[name="csrf-token"]')?.content || '';
+  const categoryIcons = { Social: '◎', Video: '▶', Gaming: '✳', Browsing: '⌕', Other: '＋' };
+  const colors = ['#d4a58d', '#a9b99d', '#d3d88e', '#adb6cf', '#c8aa79'];
+  let selectedView = 'overview';
+  let selectedDuration = 25;
+  let activeRoom = null;
+  let timerInterval = null;
+  let toastTimer = null;
+  let state = null;
+  let attentionAway = false;
+  let attentionAwayStartedAt = 0;
+  let attentionPending = { switches: 0, away_seconds: 0 };
+  let attentionFlushPromise = null;
+
+  const seed = () => ({
+    user: { username: 'Guest', daily_budget: 120 },
+    today: { used: 68, remaining: 52 },
+    week: [96, 122, 88, 114, 72, 92, 68],
+    categories: [{name:'Social',minutes:28},{name:'Video',minutes:22},{name:'Gaming',minutes:12},{name:'Browsing',minutes:6}],
+    logs: [{category:'Social',minutes:18,note:'A little catch-up',created:'Today · 9:30 AM'},{category:'Video',minutes:22,note:'Video break',created:'Today · 1:15 PM'},{category:'Gaming',minutes:28,note:'After-school match',created:'Today · 4:20 PM'}],
+    squads: [{name:'The Side Quest',code:'SIDE42',members:4,is_owner:true}],
+    leaderboard: [{name:'You',initials:'Y',minutes:68,budget:120,points:240,you:true},{name:'Mira',initials:'M',minutes:74,budget:120,points:225},{name:'Dev',initials:'D',minutes:92,budget:150,points:205},{name:'Sam',initials:'S',minutes:96,budget:120,points:190}],
+    active_room: null, weekly_focus: 95,
+    attention: { enabled: false, switches_today: 0, away_seconds_today: 0 }
+  });
+  const loadGuest = () => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('bh-demo-state'));
+      if (!saved) return seed();
+      const defaults = seed();
+      return { ...defaults, ...saved, attention: { ...defaults.attention, ...(saved.attention || {}) } };
+    } catch { return seed(); }
+  };
+  const saveGuest = () => { if (isDemo) localStorage.setItem('bh-demo-state', JSON.stringify(state)); };
+  const api = async (url, body) => {
+    const response = await fetch(url, { method: body ? 'POST' : 'GET', headers: body ? {'Content-Type':'application/json','X-CSRF-Token':csrf} : {}, body: body ? JSON.stringify(body) : undefined });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || 'Something went wrong. Try again.');
+    return data;
+  };
+  const toast = (message) => {
+    const el = $('#toast'); if (!el) return;
+    el.textContent = message; el.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 3000);
+  };
+  const escapeHtml = (text) => String(text ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+  const minutesText = (mins) => { const m = Math.max(0, Number(mins)||0); return m >= 60 ? `${Math.floor(m/60)}h ${m%60}m` : `${m}m`; };
+  const dateLabel = () => new Intl.DateTimeFormat(undefined, {weekday:'long', month:'long', day:'numeric'}).format(new Date()).toUpperCase();
+
+  const durationText = (seconds) => {
+    const total = Math.max(0, Math.round(Number(seconds) || 0));
+    if (total < 60) return `${total}s`;
+    const minutes = Math.floor(total / 60);
+    const rest = total % 60;
+    return rest ? `${minutes}m ${rest}s` : `${minutes}m`;
+  };
+  const attentionEnabled = () => Boolean(state?.attention?.enabled);
+  const attentionCanRun = () => Boolean(activeRoom && !activeRoom.completed && attentionEnabled());
+
+  function updateAttentionIndicator() {
+    const indicator = $('#attention-live');
+    if (indicator) {
+      indicator.hidden = !attentionCanRun();
+      indicator.classList.toggle('is-away', attentionAway);
+      indicator.querySelector('span:last-child')?.replaceChildren(document.createTextNode(attentionAway ? 'PAGE LEFT' : 'FOCUS MONITOR ON'));
+    }
+    document.body.classList.toggle('focus-page-away', attentionAway);
+  }
+
+  function markAttentionAway() {
+    if (!attentionCanRun() || attentionAway) return;
+    attentionAway = true;
+    attentionAwayStartedAt = Date.now();
+    updateAttentionIndicator();
+  }
+
+  function markAttentionPresent() {
+    if (!attentionAway) return;
+    const rawElapsed = Math.max(0, Math.round((Date.now() - attentionAwayStartedAt) / 1000));
+    const sessionEnd = Number(activeRoom?.startedAt || 0) + Number(activeRoom?.duration || 0) * 60;
+    const remainingAtDeparture = sessionEnd ? Math.max(0, Math.ceil(sessionEnd - attentionAwayStartedAt / 1000)) : rawElapsed;
+    const elapsed = Math.min(rawElapsed, remainingAtDeparture);
+    attentionAway = false;
+    attentionAwayStartedAt = 0;
+    updateAttentionIndicator();
+    // Very short focus/blur events from browser chrome are ignored.
+    if (elapsed < 2 || !attentionEnabled()) return;
+    if (isDemo) {
+      state.attention.switches_today += 1;
+      state.attention.away_seconds_today += elapsed;
+      saveGuest();
+    } else {
+      state.attention.switches_today = (Number(state.attention.switches_today) || 0) + 1;
+      state.attention.away_seconds_today = (Number(state.attention.away_seconds_today) || 0) + elapsed;
+      attentionPending.switches += 1;
+      attentionPending.away_seconds += elapsed;
+      flushAttention();
+    }
+    if (selectedView === 'focus') renderFocus();
+    if (selectedView === 'overview') renderOverview();
+  }
+
+  async function flushAttention(keepalive = false) {
+    if (isDemo || (!attentionPending.switches && !attentionPending.away_seconds)) return;
+    if (attentionFlushPromise) return attentionFlushPromise;
+    const payload = { ...attentionPending };
+    attentionPending = { switches: 0, away_seconds: 0 };
+    const restore = () => {
+      attentionPending.switches += payload.switches;
+      attentionPending.away_seconds += payload.away_seconds;
+    };
+    if (keepalive) {
+      try {
+        const response = await fetch('/api/attention/summary', {
+          method: 'POST', credentials: 'same-origin', keepalive: true,
+          headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf },
+          body: JSON.stringify(payload)
+        });
+        if (!response.ok) restore();
+      } catch { restore(); }
+      return;
+    }
+    attentionFlushPromise = api('/api/attention/summary', payload)
+      .catch(() => restore())
+      .finally(() => { attentionFlushPromise = null; });
+    return attentionFlushPromise;
+  }
+
+  function weekBars(values, large = false) {
+    const max = Math.max(120, ...values, 1);
+    const days = Array.from({length:7}, (_, i) => { const d = new Date(); d.setDate(d.getDate() - (6-i)); return d.toLocaleDateString(undefined, {weekday:'short'}).slice(0,1); });
+    return `<div class="${large?'progress-bars':'week-bars'}">${values.map((value,index) => `<div class="bar-day ${index===6?'today':''}"><div class="bar-track"><i style="height:${Math.max(4,Math.round((value/max)*100))}%"></i></div><small>${days[index]}</small></div>`).join('')}</div>`;
+  }
+  function categoryBars(categories) {
+    const max = Math.max(1, ...categories.map(x=>x.minutes));
+    if (!categories.length) return '<div class="empty-state">Log a few minutes and your patterns will show up here.</div>';
+    return `<div class="category-list">${categories.map(item=>`<div class="category-row"><label>${escapeHtml(item.name)}</label><div class="category-meter"><i style="width:${Math.max(3,item.minutes/max*100)}%"></i></div><b>${item.minutes}m</b></div>`).join('')}</div>`;
+  }
+  function leaderRows() {
+    if (!state.leaderboard.length) return '<div class="empty-state">Invite a friend to start your first friendly leaderboard.</div>';
+    return `<div class="leaderboard">${state.leaderboard.map((person,index)=>`<div class="leader-row"><div class="leader-rank">${String(index+1).padStart(2,'0')}</div><div class="leader-avatar" style="background:${colors[index%colors.length]}">${escapeHtml(person.initials)}</div><div class="leader-name"><b>${escapeHtml(person.name)} ${person.you?'<span class="you-tag">YOU</span>':''}</b><small>${person.minutes} min logged · ${person.budget} min plan</small></div><div class="leader-score"><b>${person.points} XP</b><small>DAILY PLAN</small></div></div>`).join('')}</div>`;
+  }
+  function logRows() {
+    if (!state.logs.length) return '<div class="empty-state">Nothing logged yet. Start with one honest check-in.</div>';
+    return `<div class="log-list">${state.logs.slice(0,5).map(item=>`<div class="log-item"><div class="log-symbol">${categoryIcons[item.category]||'＋'}</div><div class="log-info"><b>${escapeHtml(item.category)}</b><small>${escapeHtml(item.note||'Screen-time check-in')} · ${escapeHtml(item.created||'Today')}</small></div><div class="log-time">${item.minutes}m</div></div>`).join('')}</div>`;
+  }
+  function renderOverview() {
+    const used = state.today.used;
+    const budget = state.user.daily_budget;
+    const remaining = Math.max(0, budget - used);
+    const percent = Math.min(100, used / budget * 100);
+    const attention = state.attention || { enabled: false, switches_today: 0, away_seconds_today: 0 };
+    $('#view-overview').innerHTML = `
+      <div class="page-intro v3-page-intro">
+        <div><div class="section-kicker">YOUR DAY, WITH A LITTLE MORE INTENTION</div><h1>Make today <em>count.</em></h1><p>One useful check-in. One small choice. Plenty of room to change the plan.</p></div>
+        <div class="page-actions"><button class="button button-outline button-compact" data-action="budget">Edit daily plan</button><button class="button button-ink button-compact" data-action="log">＋ Log time</button></div>
+      </div>
+      <div class="overview-grid v3-overview-grid">
+        <section class="hero-panel v3-hero-panel">
+          <div class="panel-kicker">TODAY'S PERSONAL PLAN <span>${dateLabel().slice(0, 3)}</span></div>
+          <div class="v3-hero-copy"><h2>Keep space for<br><em>what matters.</em></h2><p>Your goal is a guide, not a grade. Adjust it when your day changes.</p></div>
+          <div class="budget-row"><div class="mini-ring"><svg viewBox="0 0 84 84"><circle class="base" cx="42" cy="42" r="36"/><circle class="value" cx="42" cy="42" r="36" style="stroke-dashoffset:${226-(226*percent/100)}"/></svg><div class="mini-ring-label"><b>${Math.round(percent)}%</b><small>USED</small></div></div><div class="budget-copy"><strong>${minutesText(remaining)} left</strong><span>${minutesText(used)} of ${minutesText(budget)} in your plan</span><br><a href="#" data-action="budget">Adjust your plan ↗</a></div></div>
+          <div class="v3-hero-orbit" aria-hidden="true">✳</div>
+        </section>
+        <div class="summary-stack v3-summary-stack">
+          <section class="summary-card v3-summary-card"><div class="summary-card-top"><span>FOCUS TIME THIS WEEK</span><span>◷</span></div><div><div class="summary-card-value">${minutesText(state.weekly_focus)}</div><div class="summary-card-note">Time you chose to protect</div></div></section>
+          <section class="summary-card v3-summary-card"><div class="summary-card-top"><span>YOUR SQUAD</span><span>✳</span></div><div><div class="summary-card-value">${state.squads.length?state.squads[0].members:0}<small> people</small></div><div class="summary-card-note">${state.squads.length?escapeHtml(state.squads[0].name):'Start a group with your people'}</div></div></section>
+          <section class="summary-card v3-summary-card v3-attention-summary"><div class="summary-card-top"><span>RETURNS TO FOCUS PAGE</span><span>↗</span></div><div><div class="summary-card-value">${Number(attention.switches_today)||0}<small> times</small></div><div class="summary-card-note">${durationText(attention.away_seconds_today)} away today · ${attention.enabled?'monitor opted in':'monitor off'}</div></div><button class="summary-card-link" data-view-link="focus">View focus monitor ↗</button></section>
+        </div>
+      </div>
+      <div class="below-grid v3-below-grid"><section class="content-card v3-content-card"><div class="content-head"><h3>Your week, at a glance</h3><a href="#" data-view-link="progress">See progress ↗</a></div>${weekBars(state.week)}<div class="v3-card-footnote">Manual check-ins · Minutes by day</div></section><section class="content-card v3-content-card"><div class="content-head"><h3>Where time went</h3><span class="v3-meta-label">TODAY</span></div>${categoryBars(state.categories)}</section></div>
+      <div class="below-grid v3-below-grid"><section class="content-card v3-content-card"><div class="content-head"><h3>Latest check-ins</h3><button data-action="log">＋ Add one</button></div>${logRows()}</section><section class="content-card v3-content-card"><div class="content-head"><h3>Squad check-in</h3><a href="#" data-view-link="squads">Open squad ↗</a></div><div class="squad-strip"><div class="squad-members"><span>M</span><span>D</span><span>A</span><span>S</span></div><div class="squad-text"><b>${state.squads.length?escapeHtml(state.squads[0].name):'Your people, here'}</b><small>${state.squads.length?`${state.squads[0].members} members · goals, together`:'Create a squad or join one'}</small></div><a href="#" class="squad-view-link" data-view-link="squads">↗</a></div><div style="margin-top:18px">${leaderRows()}</div></section></div>`;
+  }
+  function renderSquads() {
+    const squad = state.squads[0];
+    $('#view-squads').innerHTML = `<div class="page-intro"><div><div class="section-kicker">YOUR PEOPLE, IN YOUR CORNER</div><h1>Better <em>together.</em></h1><p>Build a small circle that makes good habits easier to keep.</p></div><div class="page-actions"><button class="button button-outline button-compact" data-action="join-squad">Join with code</button><button class="button button-ink button-compact" data-action="create-squad">＋ Create a squad</button></div></div>
+      <div class="squad-layout"><section class="squad-large-card">${squad?`<div class="squad-banner"><div><div class="panel-kicker">YOUR SQUAD / THIS WEEK</div><h2>${escapeHtml(squad.name)}</h2><p>${squad.members} people making a little more room for life.</p></div><div class="invite-box"><small>INVITE CODE</small><b>${escapeHtml(squad.code)}</b></div></div><div class="content-head" style="margin:23px 0 9px"><h3>Friendly standings</h3><span style="font-size:8px;color:#899486">SCORE IS RELATIVE TO YOUR PLAN</span></div>${leaderRows()}`:`<div class="empty-state" style="padding:36px">No squad yet. Make one with friends or join with an invite code.</div>`}</section>
+      <aside class="squad-actions-card"><div class="section-kicker">A GOOD GROUP STARTS SMALL</div><h3>Make it a shared goal.</h3><p>Pick one thing to try together this week. A shorter social scroll, a few focus sessions, or one screen-free evening.</p><button class="button button-dark button-compact" data-action="create-squad">Create a squad <span>↗</span></button><button class="button button-outline button-compact" data-action="join-squad">Join a squad <span>↗</span></button><p style="margin-top:17px;font-size:8px">Your personal activity is yours to manage. Squad stats show only what you choose to log.</p></aside></div>`;
+  }
+  function renderFocus() {
+    const active = activeRoom;
+    const attention = state.attention || { enabled: false, switches_today: 0, away_seconds_today: 0 };
+    const enabled = Boolean(attention.enabled);
+    const monitorState = active && enabled ? (attentionAway ? 'PAGE LEFT' : 'ACTIVE DURING THIS SESSION') : (enabled ? 'READY FOR A SESSION' : 'OFF');
+    const timerHtml = active ? `<div class="panel-kicker">ROOM ${escapeHtml(active.code||'LOCAL')} / YOU'RE IN IT</div><h2>${escapeHtml(active.title||'Quiet focus time')}</h2><p>Your room is ready. Share the code, then give this block of time to one thing.</p><div class="focus-clock" id="focus-clock">${active.remainingText||`${String(active.duration).padStart(2,'0')}:00`}</div><div class="focus-pill"><i></i> ${active.completed?'SESSION COMPLETE':'FOCUS ROOM OPEN'}</div><div class="focus-setup"><button class="duration-button" data-action="copy-code">COPY ROOM CODE · ${escapeHtml(active.code||'LOCAL')}</button></div><button class="button ${active.completed?'button-lime':'button-outline'}" data-action="${active.completed?'focus-done':'end-focus'}">${active.completed?'Nice work — back to today':'End my session early'}</button>` : `<div class="panel-kicker">A LITTLE SPACE TO THINK</div><h2>Let's do one thing<br><em>at a time.</em></h2><p>Choose a pocket of time and give it your full attention. You can invite a friend into the same room.</p><div class="focus-clock" id="focus-clock">${String(selectedDuration).padStart(2,'0')}:00</div><div class="focus-setup">${[15,25,45,60].map(n=>`<button class="duration-button ${selectedDuration===n?'active':''}" data-duration="${n}">${n} min</button>`).join('')}</div><button class="button button-lime" data-action="start-focus">Start a focus room <span>↗</span></button>`;
+    const attentionModule = `<section class="attention-module" aria-labelledby="attention-title">
+      <div class="attention-module-head"><div><div class="section-kicker">OPTIONAL / PRIVATE TO YOU</div><h3 id="attention-title">Focus page monitor</h3></div><span class="attention-state ${enabled?'is-enabled':''}"><i></i>${monitorState}</span></div>
+      <p>When enabled, it counts when this Better Hours page loses focus and when you return during a focus session. It does <strong>not</strong> read other tab names, URLs, apps, windows, messages or screen contents.</p>
+      <div class="attention-metrics"><div><strong>${Number(attention.switches_today)||0}</strong><span>returns today</span></div><div><strong>${durationText(attention.away_seconds_today)}</strong><span>time away today</span></div></div>
+      <div class="attention-actions"><button class="attention-toggle ${enabled?'is-enabled':''}" type="button" data-action="toggle-attention" aria-pressed="${enabled}"><span class="attention-switch"><i></i></span>${enabled?'Turn monitor off':'Turn monitor on'}</button><button class="attention-clear" type="button" data-action="clear-attention">Clear history</button></div>
+      <div class="attention-footnote">Off by default · only runs during an active focus session · never shared with your squad</div>
+    </section>`;
+    $('#view-focus').innerHTML = `<div class="page-intro v3-page-intro"><div><div class="section-kicker">A SMALL WINDOW OF FULL ATTENTION</div><h1>Lock in. <em>Let the rest wait.</em></h1><p>Pick one thing. Set a finish line. Your attention belongs to you.</p></div></div><div class="focus-layout v3-focus-layout"><section class="focus-main-card v3-focus-main-card">${timerHtml}</section><aside class="focus-side-card v3-focus-side-card"><div class="section-kicker">THE SIMPLE ROUTINE</div><h3>Make a little promise to yourself.</h3><p>No penalties for stepping away. The point is to notice your patterns, not be perfect.</p><ol><li>Choose 15, 25, 45 or 60 minutes.</li><li>Start a room and share its invite code.</li><li>Stay with one task as best you can.</li><li>Finish, reset, and take the win.</li></ol><div class="section-kicker attention-room-code-kicker">HAVE A ROOM CODE?</div><form class="modal-form code-input" id="join-focus-form"><label>Enter a friend's code<input name="code" placeholder="e.g. 7A2C9F" maxlength="6" autocomplete="off" required></label><button class="button button-dark button-compact" type="submit">Join focus room ↗</button></form></aside></div>${attentionModule}`;
+    updateAttentionIndicator();
+    if (active && !active.completed) startCountdown(active);
+  }
+  function renderProgress() {
+    const total = state.week.reduce((a,b)=>a+b,0); const avg = Math.round(total/7);
+    const completed = state.weekly_focus;
+    $('#view-progress').innerHTML = `<div class="page-intro"><div><div class="section-kicker">NOTICE THE GOOD CHANGES</div><h1>Look how far <em>you've come.</em></h1><p>Progress isn't a straight line. It's a pattern you can learn from.</p></div></div><div class="progress-grid"><section class="progress-chart-card"><div class="content-head"><h3>Screen time this week</h3><span style="font-size:8px;color:#899486">MINUTES / DAY</span></div>${weekBars(state.week,true)}<div class="progress-summary"><div class="progress-stat"><b>${minutesText(total)}</b><small>Logged this week</small></div><div class="progress-stat"><b>${minutesText(avg)}</b><small>Daily average</small></div><div class="progress-stat"><b>${minutesText(completed)}</b><small>Focus completed</small></div></div></section><section class="progress-chart-card"><div class="content-head"><h3>Your categories</h3><span style="font-size:8px;color:#899486">TODAY</span></div>${categoryBars(state.categories)}<div class="empty-state" style="margin-top:20px">As you log more check-ins, you'll spot the apps and moments that take more time than you planned.</div></section></div><section class="content-card" style="margin-top:15px"><div class="content-head"><h3>A note worth keeping</h3><span>✳</span></div><p style="font:italic 400 22px/1.25 var(--serif);color:#4d6140;margin:0">“The goal isn't to use your phone perfectly. It's to make more room for the things you care about.”</p></section>`;
+  }
+  function setView(view) {
+    selectedView = view;
+    $$('.view-panel').forEach(el=>el.classList.toggle('active',el.id===`view-${view}`));
+    $$('.side-link').forEach(el=>el.classList.toggle('active',el.dataset.view===view));
+    if (view==='overview') renderOverview(); if(view==='squads')renderSquads(); if(view==='focus')renderFocus(); if(view==='progress')renderProgress();
+    window.scrollTo({top:0,behavior:'smooth'});
+  }
+  async function refresh() {
+    if (isDemo) { state = loadGuest(); }
+    else { state = await api('/api/overview'); }
+    $('#profile-name').textContent = state.user.username;
+    $('#profile-avatar').textContent = state.user.username.slice(0,1).toUpperCase();
+    $('#squad-count').textContent = state.squads.length;
+    $('#top-date').textContent = `${dateLabel()} / YOUR SPACE`;
+    if (state.active_room && !activeRoom) activeRoom = {code:state.active_room.code,title:state.active_room.title,duration:state.active_room.duration_minutes,startedAt:state.active_room.started_at};
+    setView(selectedView);
+  }
+  function modal({title,kicker='QUICK CHECK-IN',description='',content=''}) {
+    $('#modal-title').textContent=title; $('#modal-kicker').textContent=kicker; $('#modal-description').textContent=description; $('#modal-content').innerHTML=content; $('#modal-backdrop').hidden=false; document.body.style.overflow='hidden';
+    const first=$('input,select,button', $('#modal-content')); if(first) first.focus();
+  }
+  function closeModal(){ $('#modal-backdrop').hidden=true; document.body.style.overflow=''; }
+  function updateGuestLog(category,minutes,note){
+    const item={category,minutes,note,created:'Just now'}; state.logs.unshift(item); state.today.used+=minutes; state.today.remaining=Math.max(0,state.user.daily_budget-state.today.used); state.week[6]+=minutes;
+    const cat=state.categories.find(c=>c.name===category); if(cat)cat.minutes+=minutes;else state.categories.push({name:category,minutes});
+    state.leaderboard[0].minutes+=minutes; saveGuest();
+  }
+  function updateGuestSquad(name,code){state.squads.unshift({name,code,members:1,is_owner:true});state.leaderboard=[{name:'You',initials:'Y',minutes:state.today.used,budget:state.user.daily_budget,points:240,you:true}];saveGuest();}
+  function showLogModal(){modal({title:'Log screen time',description:'A quick, honest check-in. No judgement and no automatic tracking yet.',content:`<form class="modal-form" id="log-form"><label>What pulled your attention?<select name="category"><option>Social</option><option>Video</option><option>Gaming</option><option>Browsing</option><option>Other</option></select></label><label>How many minutes?<input type="number" name="minutes" min="1" max="600" placeholder="e.g. 25" required></label><label>Optional note<input name="note" maxlength="80" placeholder="What was happening? (optional)"></label><button class="button button-dark button-full" type="submit">Save check-in ↗</button></form>`});}
+  function showBudgetModal(){modal({title:'Set a daily plan',kicker:'MAKE IT REALISTIC',description:'Choose a personal recreational screen-time budget. You can change it whenever you need to.',content:`<form class="modal-form" id="budget-form"><label>Your daily budget in minutes<input type="number" name="budget" min="30" max="600" value="${state.user.daily_budget}" required></label><button class="button button-dark button-full" type="submit">Save my plan ↗</button></form>`});}
+  function showSquadModal(join=false){modal({title:join?'Join your people':'Start a squad',kicker:join?"YOU'RE INVITED":'GOOD THINGS ARE BETTER SHARED',description:join?'Enter the invite code a friend shared with you.':'Give your group a name and invite friends with a short code.',content:join?`<form class="modal-form" id="join-squad-form"><label>Squad invite code<input name="code" placeholder="e.g. SIDE42" maxlength="6" required></label><button class="button button-dark button-full" type="submit">Join squad ↗</button></form>`:`<form class="modal-form" id="create-squad-form"><label>Squad name<input name="name" placeholder="The Side Quest" maxlength="36" required></label><button class="button button-dark button-full" type="submit">Create my squad ↗</button></form>`});}
+  function startCountdown(room) {
+    clearInterval(timerInterval);
+    const clock = $('#focus-clock');
+    const tick = async () => {
+      const total = room.duration * 60;
+      const passed = Math.floor(Date.now() / 1000 - (room.startedAt || Date.now() / 1000));
+      const left = Math.max(0, total - passed);
+      if (clock) clock.innerHTML = `${String(Math.floor(left / 60)).padStart(2,'0')}<span>:${String(left % 60).padStart(2,'0')}</span>`;
+      if (left === 0 && !room.completed) {
+        clearInterval(timerInterval);
+        room.completed = true;
+        markAttentionPresent();
+        await flushAttention();
+        if (!isDemo) {
+          api('/api/focus/complete', { code: room.code }).then(() => toast('You did it. Take a second to enjoy that.')).catch(e => toast(e.message));
+        } else {
+          state.weekly_focus += room.duration;
+          saveGuest();
+          toast('You did it. Take a second to enjoy that.');
+        }
+        updateAttentionIndicator();
+        setTimeout(() => { if (selectedView === 'focus') renderFocus(); }, 900);
+      }
+    };
+    tick();
+    timerInterval = setInterval(tick, 1000);
+  }
+  async function handleAction(action, target){
+    try {
+      if(action==='log')return showLogModal(); if(action==='budget')return showBudgetModal(); if(action==='create-squad')return showSquadModal(false); if(action==='join-squad')return showSquadModal(true);
+      if (action === 'toggle-attention') {
+        const enabled = !attentionEnabled();
+        if (!enabled) {
+          markAttentionPresent();
+          await flushAttention();
+        }
+        if (!isDemo) await api('/api/attention/settings', { enabled });
+        state.attention.enabled = enabled;
+        saveGuest();
+        updateAttentionIndicator();
+        renderFocus();
+        toast(enabled ? 'Focus monitor is on. It runs only during a focus session.' : 'Focus monitor is off.');
+        return;
+      }
+      if (action === 'clear-attention') {
+        if (!window.confirm('Clear your saved focus-page attention totals? This cannot be undone.')) return;
+        markAttentionPresent();
+        await flushAttention();
+        if (!isDemo) await api('/api/attention/clear', {});
+        attentionPending = { switches: 0, away_seconds: 0 };
+        state.attention.switches_today = 0;
+        state.attention.away_seconds_today = 0;
+        saveGuest();
+        renderFocus();
+        toast('Your focus monitor history has been cleared.');
+        return;
+      }
+      if(action==='start-focus'){
+        if(isDemo){activeRoom={code:'LOCAL',title:'Quiet focus time',duration:selectedDuration,startedAt:Date.now()/1000,completed:false};}
+        else {const data=await api('/api/focus/start',{duration:selectedDuration,title:'Quiet focus time'});activeRoom={...data,startedAt:data.started_at,completed:false};}
+        renderFocus();updateAttentionIndicator();toast('Your focus room is open. Invite a friend with the code.');return;
+      }
+      if(action==='copy-code'&&activeRoom){await navigator.clipboard?.writeText(activeRoom.code);toast('Room code copied.');return;}
+      if(action==='end-focus'&&activeRoom){markAttentionPresent();await flushAttention();if(!isDemo)await api('/api/focus/leave',{code:activeRoom.code});activeRoom=null;clearInterval(timerInterval);updateAttentionIndicator();renderFocus();toast('Session ended. You can start again whenever.');return;}
+      if(action==='focus-done'){activeRoom=null;updateAttentionIndicator();renderFocus();return;}
+    }catch(error){toast(error.message);}
+  }
+  document.addEventListener('click',async event=>{
+    const nav=event.target.closest('[data-view]'); if(nav){setView(nav.dataset.view);return;}
+    const viewLink=event.target.closest('[data-view-link]');if(viewLink){event.preventDefault();setView(viewLink.dataset.viewLink);return;}
+    const action=event.target.closest('[data-action]');if(action){event.preventDefault();await handleAction(action.dataset.action,action);return;}
+    const duration=event.target.closest('[data-duration]');if(duration){selectedDuration=Number(duration.dataset.duration);renderFocus();return;}
+  });
+  $('#modal-close')?.addEventListener('click',closeModal);$('#modal-backdrop')?.addEventListener('click',e=>{if(e.target.id==='modal-backdrop')closeModal();});document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();});
+  // Transparent focus-page monitoring: only aggregate departures/returns while an opted-in focus room is active.
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') markAttentionAway();
+    else markAttentionPresent();
+  });
+  window.addEventListener('blur', markAttentionAway);
+  window.addEventListener('focus', markAttentionPresent);
+  window.addEventListener('pagehide', () => {
+    markAttentionPresent();
+    flushAttention(true);
+  });
+  document.addEventListener('submit',async event=>{
+    const form=event.target;if(!form.matches('#log-form,#budget-form,#create-squad-form,#join-squad-form,#join-focus-form'))return;event.preventDefault();const data=Object.fromEntries(new FormData(form).entries());
+    try{
+      if(form.id==='log-form'){
+        const minutes=Number(data.minutes);if(!Number.isInteger(minutes)||minutes<1||minutes>600)throw new Error('Enter between 1 and 600 minutes.');
+        if(isDemo)updateGuestLog(data.category,minutes,data.note);else await api('/api/log',{...data,minutes});
+        closeModal();await refresh();toast('Check-in saved. Thanks for being honest with yourself.');
+      }else if(form.id==='budget-form'){
+        const budget=Number(data.budget);if(!Number.isInteger(budget)||budget<30||budget>600)throw new Error('Choose a limit between 30 and 600 minutes.');
+        if(isDemo){state.user.daily_budget=budget;state.today.remaining=Math.max(0,budget-state.today.used);state.leaderboard[0].budget=budget;saveGuest();}else await api('/api/budget',{budget});closeModal();await refresh();toast('Your plan has been updated.');
+      }else if(form.id==='create-squad-form'){
+        const name=data.name.trim();if(name.length<2)throw new Error('Use at least two characters.');let code='LOCAL';if(isDemo){code=Math.random().toString(36).slice(2,8).toUpperCase();updateGuestSquad(name,code);}else{const result=await api('/api/squads/create',{name});code=result.code;}closeModal();await refresh();toast(`Squad ready. Invite code: ${code}`);
+      }else if(form.id==='join-squad-form'){
+        if(isDemo){state.squads.push({name:'Friend squad',code:data.code.toUpperCase(),members:2,is_owner:false});saveGuest();}else await api('/api/squads/join',{code:data.code});closeModal();await refresh();toast('You’re in. Say hi to your squad.');
+      }else if(form.id==='join-focus-form'){
+        const code=data.code.trim().toUpperCase();if(isDemo){activeRoom={code,title:'Friend focus room',duration:25,startedAt:Date.now()/1000,completed:false};}else{const result=await api('/api/focus/join',{code});const status=await api(`/api/focus/${result.code}`);activeRoom={code:status.code,title:status.title,duration:status.duration,startedAt:status.started_at,completed:false};}setView('focus');toast('You joined the focus room.');
+      }
+    }catch(error){toast(error.message);}
+  });
+  async function boot(){try{state=isDemo?loadGuest():await api('/api/overview');if(!state.user)state.user={username:window.BH_USER||'Guest',daily_budget:120};state.attention={enabled:false,switches_today:0,away_seconds_today:0,...(state.attention||{})};if(isDemo)state.demo=true;if(state.active_room&&!activeRoom)activeRoom={code:state.active_room.code,title:state.active_room.title,duration:state.active_room.duration_minutes,startedAt:state.active_room.started_at,completed:false};$('#profile-name').textContent=state.user.username;$('#profile-avatar').textContent=state.user.username.slice(0,1).toUpperCase();$('#squad-count').textContent=state.squads.length;$('#top-date').textContent=`${dateLabel()} / YOUR SPACE`;renderOverview();updateAttentionIndicator();}catch(error){toast(error.message);}}
+  boot();
+})();

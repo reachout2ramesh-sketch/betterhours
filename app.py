@@ -1,0 +1,536 @@
+from __future__ import annotations
+
+import os
+import secrets
+import sqlite3
+import time
+from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
+from typing import Any
+
+from flask import Flask, flash, jsonify, redirect, render_template, request, session, url_for
+from werkzeug.security import check_password_hash, generate_password_hash
+
+BASE_DIR = Path(__file__).resolve().parent
+INSTANCE_DIR = BASE_DIR / "instance"
+INSTANCE_DIR.mkdir(exist_ok=True)
+DB_PATH = Path(os.environ.get("DATABASE_PATH", INSTANCE_DIR / "betterhours.sqlite3")).expanduser()
+DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+CATEGORIES = {"Social", "Video", "Gaming", "Browsing", "Other"}
+
+app = Flask(__name__)
+app.config.update(
+    SECRET_KEY=os.environ.get("SECRET_KEY", "dev-only-change-this-before-deploying"),
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE="Lax",
+    SESSION_COOKIE_SECURE=os.environ.get("COOKIE_SECURE", "0") == "1",
+    MAX_CONTENT_LENGTH=2 * 1024 * 1024,
+)
+
+
+def connect_db() -> sqlite3.Connection:
+    connection = sqlite3.connect(DB_PATH)
+    connection.row_factory = sqlite3.Row
+    connection.execute("PRAGMA foreign_keys = ON")
+    return connection
+
+
+def init_db() -> None:
+    with connect_db() as db:
+        db.executescript(
+            """
+            CREATE TABLE IF NOT EXISTS users (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                username TEXT NOT NULL,
+                email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+                password_hash TEXT NOT NULL,
+                daily_budget INTEGER NOT NULL DEFAULT 120,
+                created_at INTEGER NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS usage_logs (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                category TEXT NOT NULL,
+                minutes INTEGER NOT NULL CHECK(minutes BETWEEN 1 AND 600),
+                note TEXT NOT NULL DEFAULT '',
+                log_date TEXT NOT NULL,
+                created_at INTEGER NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS idx_usage_user_date ON usage_logs(user_id, log_date);
+            CREATE TABLE IF NOT EXISTS squads (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL,
+                invite_code TEXT NOT NULL UNIQUE,
+                owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                created_at INTEGER NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS squad_members (
+                squad_id INTEGER NOT NULL REFERENCES squads(id) ON DELETE CASCADE,
+                user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                joined_at INTEGER NOT NULL,
+                PRIMARY KEY (squad_id, user_id)
+            );
+            CREATE TABLE IF NOT EXISTS focus_rooms (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                code TEXT NOT NULL UNIQUE,
+                title TEXT NOT NULL,
+                duration_minutes INTEGER NOT NULL,
+                owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                started_at INTEGER NOT NULL,
+                status TEXT NOT NULL DEFAULT 'active'
+            );
+            CREATE TABLE IF NOT EXISTS focus_participants (
+                room_id INTEGER NOT NULL REFERENCES focus_rooms(id) ON DELETE CASCADE,
+                user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                joined_at INTEGER NOT NULL,
+                completed_at INTEGER,
+                left_early INTEGER NOT NULL DEFAULT 0,
+                PRIMARY KEY (room_id, user_id)
+            );
+            CREATE TABLE IF NOT EXISTS attention_preferences (
+                user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+                enabled INTEGER NOT NULL DEFAULT 0,
+                updated_at INTEGER NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS attention_daily (
+                user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                log_date TEXT NOT NULL,
+                switches INTEGER NOT NULL DEFAULT 0 CHECK(switches >= 0),
+                away_seconds INTEGER NOT NULL DEFAULT 0 CHECK(away_seconds >= 0),
+                PRIMARY KEY (user_id, log_date)
+            );
+            """
+        )
+
+
+init_db()
+
+
+def now_ts() -> int:
+    return int(time.time())
+
+
+def today_key() -> str:
+    return datetime.now().astimezone().date().isoformat()
+
+
+def get_user() -> sqlite3.Row | None:
+    user_id = session.get("user_id")
+    if not user_id:
+        return None
+    with connect_db() as db:
+        return db.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
+
+
+def require_user() -> tuple[sqlite3.Row | None, Any | None]:
+    user = get_user()
+    if user is None:
+        return None, (jsonify({"error": "Sign in to save this to your account."}), 401)
+    return user, None
+
+
+def get_csrf_token() -> str:
+    if "csrf_token" not in session:
+        session["csrf_token"] = secrets.token_urlsafe(24)
+    return str(session["csrf_token"])
+
+
+@app.before_request
+def protect_json_mutations():
+    if request.path.startswith("/api/") and request.method in {"POST", "PUT", "PATCH", "DELETE"}:
+        expected = session.get("csrf_token")
+        supplied = request.headers.get("X-CSRF-Token")
+        # Demo requests also get a CSRF token from the app shell before making mutations.
+        if expected and not secrets.compare_digest(str(expected), str(supplied or "")):
+            return jsonify({"error": "This page expired. Refresh and try again."}), 403
+
+
+@app.get("/")
+def home():
+    if get_user():
+        return redirect(url_for("workspace"))
+    return render_template("home.html")
+
+
+@app.get("/demo")
+def demo():
+    session.clear()
+    session["demo"] = True
+    get_csrf_token()
+    return redirect(url_for("workspace"))
+
+
+@app.route("/register", methods=["GET", "POST"])
+def register():
+    if request.method == "POST":
+        username = request.form.get("username", "").strip()[:24]
+        email = request.form.get("email", "").strip().lower()
+        password = request.form.get("password", "")
+        if len(username) < 2 or len(email) < 5 or "@" not in email:
+            flash("Add a name and a valid email address.", "error")
+        elif len(password) < 8:
+            flash("Use a password with at least 8 characters.", "error")
+        else:
+            try:
+                with connect_db() as db:
+                    cursor = db.execute(
+                        "INSERT INTO users(username, email, password_hash, created_at) VALUES(?,?,?,?)",
+                        (username, email, generate_password_hash(password), now_ts()),
+                    )
+                    user_id = cursor.lastrowid
+                session.clear()
+                session["user_id"] = user_id
+                get_csrf_token()
+                return redirect(url_for("workspace"))
+            except sqlite3.IntegrityError:
+                flash("That email already has an account. Try signing in instead.", "error")
+    return render_template("auth.html", mode="register")
+
+
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    if request.method == "POST":
+        email = request.form.get("email", "").strip().lower()
+        password = request.form.get("password", "")
+        with connect_db() as db:
+            user = db.execute("SELECT * FROM users WHERE email = ?", (email,)).fetchone()
+        if user and check_password_hash(user["password_hash"], password):
+            session.clear()
+            session["user_id"] = user["id"]
+            get_csrf_token()
+            return redirect(url_for("workspace"))
+        flash("Those details didn't match an account.", "error")
+    return render_template("auth.html", mode="login")
+
+
+@app.get("/logout")
+def logout():
+    session.clear()
+    return redirect(url_for("home"))
+
+
+@app.get("/app")
+def workspace():
+    user = get_user()
+    is_demo = bool(session.get("demo"))
+    if not user and not is_demo:
+        return redirect(url_for("home"))
+    get_csrf_token()
+    return render_template(
+        "app.html",
+        user=user,
+        is_demo=is_demo,
+        csrf_token=get_csrf_token(),
+    )
+
+
+@app.get("/api/overview")
+def api_overview():
+    user = get_user()
+    if not user:
+        if session.get("demo"):
+            return jsonify({"demo": True, "user": {"username": "Guest", "daily_budget": 120}, "today": {"used": 68, "remaining": 52}, "week": [96, 122, 88, 114, 72, 92, 68], "categories": [{"name": "Social", "minutes": 28}, {"name": "Video", "minutes": 22}, {"name": "Gaming", "minutes": 12}, {"name": "Browsing", "minutes": 6}], "logs": [{"category": "Social", "minutes": 18, "note": "A little catch-up", "created": "Today · 9:30 AM"}, {"category": "Video", "minutes": 22, "note": "Video break", "created": "Today · 1:15 PM"}, {"category": "Gaming", "minutes": 28, "note": "After-school match", "created": "Today · 4:20 PM"}], "squads": [{"name": "The Side Quest", "code": "SIDE42", "members": 4, "is_owner": True}], "leaderboard": [{"name": "You", "initials": "Y", "minutes": 68, "budget": 120, "points": 240, "you": True}, {"name": "Mira", "initials": "M", "minutes": 74, "budget": 120, "points": 225}, {"name": "Dev", "initials": "D", "minutes": 92, "budget": 150, "points": 205}, {"name": "Sam", "initials": "S", "minutes": 96, "budget": 120, "points": 190}], "active_room": None, "weekly_focus": 95, "attention": {"enabled": False, "switches_today": 0, "away_seconds_today": 0}})
+        return jsonify({"error": "Sign in or open the demo."}), 401
+
+    uid = user["id"]
+    today = today_key()
+    since = (date.fromisoformat(today) - timedelta(days=6)).isoformat()
+    with connect_db() as db:
+        used = db.execute("SELECT COALESCE(SUM(minutes),0) n FROM usage_logs WHERE user_id=? AND log_date=?", (uid, today)).fetchone()["n"]
+        week_rows = db.execute("SELECT log_date, SUM(minutes) n FROM usage_logs WHERE user_id=? AND log_date>=? GROUP BY log_date", (uid, since)).fetchall()
+        week_map = {r["log_date"]: r["n"] for r in week_rows}
+        week = [(date.fromisoformat(since) + timedelta(days=i)).isoformat() for i in range(7)]
+        week_values = [week_map.get(d, 0) for d in week]
+        categories = db.execute("SELECT category, SUM(minutes) minutes FROM usage_logs WHERE user_id=? AND log_date=? GROUP BY category ORDER BY minutes DESC", (uid, today)).fetchall()
+        logs = db.execute("SELECT category, minutes, note, created_at FROM usage_logs WHERE user_id=? AND log_date=? ORDER BY created_at DESC LIMIT 5", (uid, today)).fetchall()
+        squads = db.execute("""SELECT s.id,s.name,s.invite_code,COUNT(sm2.user_id) members, (s.owner_id=?) is_owner
+                              FROM squads s JOIN squad_members sm ON sm.squad_id=s.id
+                              JOIN squad_members sm2 ON sm2.squad_id=s.id
+                              WHERE sm.user_id=? GROUP BY s.id ORDER BY s.created_at DESC""", (uid, uid)).fetchall()
+        leaderboard = []
+        if squads:
+            squad_id = squads[0]["id"]
+            members = db.execute("""SELECT u.id,u.username,u.daily_budget,COALESCE(SUM(CASE WHEN l.log_date=? THEN l.minutes ELSE 0 END),0) minutes
+                                    FROM squad_members sm JOIN users u ON u.id=sm.user_id
+                                    LEFT JOIN usage_logs l ON l.user_id=u.id
+                                    WHERE sm.squad_id=? GROUP BY u.id""", (today, squad_id)).fetchall()
+            for member in members:
+                mins = int(member["minutes"])
+                budget = int(member["daily_budget"])
+                # A friendly progress score rewards staying within a self-chosen budget.
+                adherence = max(0, min(100, round((1 - max(0, mins-budget) / max(budget, 1)) * 100)))
+                leaderboard.append({"name": member["username"], "initials": member["username"][:1].upper(), "minutes": mins, "budget": budget, "points": adherence * 2, "you": member["id"] == uid})
+        focus = db.execute("""SELECT COALESCE(SUM(r.duration_minutes),0) n FROM focus_participants p
+                              JOIN focus_rooms r ON r.id=p.room_id
+                              WHERE p.user_id=? AND p.completed_at IS NOT NULL AND p.completed_at>=?""", (uid, int(time.time())-7*86400)).fetchone()["n"]
+        active = db.execute("""SELECT r.code,r.title,r.duration_minutes,r.started_at FROM focus_rooms r
+                              JOIN focus_participants p ON p.room_id=r.id
+                              WHERE p.user_id=? AND r.status='active' ORDER BY r.started_at DESC LIMIT 1""", (uid,)).fetchone()
+        attention_pref = db.execute("SELECT enabled FROM attention_preferences WHERE user_id=?", (uid,)).fetchone()
+        attention_today = db.execute("SELECT switches,away_seconds FROM attention_daily WHERE user_id=? AND log_date=?", (uid, today)).fetchone()
+    return jsonify({
+        "demo": False,
+        "user": {"username": user["username"], "daily_budget": user["daily_budget"]},
+        "today": {"used": int(used), "remaining": max(0, int(user["daily_budget"])-int(used))},
+        "week": week_values,
+        "categories": [{"name": r["category"], "minutes": int(r["minutes"])} for r in categories],
+        "logs": [{"category": r["category"], "minutes": r["minutes"], "note": r["note"], "created": datetime.fromtimestamp(r["created_at"]).astimezone().strftime("Today · %I:%M %p").lstrip("0")} for r in logs],
+        "squads": [{"name": r["name"], "code": r["invite_code"], "members": r["members"], "is_owner": bool(r["is_owner"])} for r in squads],
+        "leaderboard": sorted(leaderboard, key=lambda x: (-x["points"], x["minutes"])),
+        "active_room": dict(active) if active else None,
+        "weekly_focus": int(focus),
+        "attention": {
+            "enabled": bool(attention_pref["enabled"]) if attention_pref else False,
+            "switches_today": int(attention_today["switches"]) if attention_today else 0,
+            "away_seconds_today": int(attention_today["away_seconds"]) if attention_today else 0,
+        },
+    })
+
+
+@app.post("/api/log")
+def api_log():
+    user, error = require_user()
+    if error:
+        return error
+    data = request.get_json(silent=True) or {}
+    category = str(data.get("category", "Other"))
+    note = str(data.get("note", "")).strip()[:80]
+    try:
+        minutes = int(data.get("minutes", 0))
+    except (TypeError, ValueError):
+        return jsonify({"error": "Enter the minutes as a number."}), 400
+    if category not in CATEGORIES or not 1 <= minutes <= 600:
+        return jsonify({"error": "Choose a category and enter 1–600 minutes."}), 400
+    with connect_db() as db:
+        db.execute("INSERT INTO usage_logs(user_id,category,minutes,note,log_date,created_at) VALUES(?,?,?,?,?,?)", (user["id"], category, minutes, note, today_key(), now_ts()))
+    return jsonify({"ok": True})
+
+
+@app.post("/api/budget")
+def api_budget():
+    user, error = require_user()
+    if error:
+        return error
+    data = request.get_json(silent=True) or {}
+    try:
+        budget = int(data.get("budget", 0))
+    except (TypeError, ValueError):
+        budget = 0
+    if not 30 <= budget <= 600:
+        return jsonify({"error": "Choose a daily limit between 30 and 600 minutes."}), 400
+    with connect_db() as db:
+        db.execute("UPDATE users SET daily_budget=? WHERE id=?", (budget, user["id"]))
+    return jsonify({"ok": True})
+
+
+def make_invite_code(db: sqlite3.Connection) -> str:
+    for _ in range(10):
+        code = secrets.token_hex(3).upper()
+        if not db.execute("SELECT 1 FROM squads WHERE invite_code=?", (code,)).fetchone():
+            return code
+    raise RuntimeError("Couldn't create an invite code. Try again.")
+
+
+@app.post("/api/squads/create")
+def api_squad_create():
+    user, error = require_user()
+    if error:
+        return error
+    data = request.get_json(silent=True) or {}
+    name = str(data.get("name", "")).strip()[:36]
+    if len(name) < 2:
+        return jsonify({"error": "Give your squad a name (at least 2 characters)."}), 400
+    with connect_db() as db:
+        code = make_invite_code(db)
+        cursor = db.execute("INSERT INTO squads(name,invite_code,owner_id,created_at) VALUES(?,?,?,?)", (name, code, user["id"], now_ts()))
+        db.execute("INSERT INTO squad_members(squad_id,user_id,joined_at) VALUES(?,?,?)", (cursor.lastrowid, user["id"], now_ts()))
+    return jsonify({"ok": True, "code": code})
+
+
+@app.post("/api/squads/join")
+def api_squad_join():
+    user, error = require_user()
+    if error:
+        return error
+    data = request.get_json(silent=True) or {}
+    code = str(data.get("code", "")).strip().upper()
+    with connect_db() as db:
+        squad = db.execute("SELECT id,name FROM squads WHERE invite_code=?", (code,)).fetchone()
+        if not squad:
+            return jsonify({"error": "That invite code wasn't found."}), 404
+        db.execute("INSERT OR IGNORE INTO squad_members(squad_id,user_id,joined_at) VALUES(?,?,?)", (squad["id"], user["id"], now_ts()))
+    return jsonify({"ok": True, "name": squad["name"]})
+
+
+def make_room_code(db: sqlite3.Connection) -> str:
+    for _ in range(10):
+        code = secrets.token_hex(3).upper()
+        if not db.execute("SELECT 1 FROM focus_rooms WHERE code=?", (code,)).fetchone():
+            return code
+    raise RuntimeError("Couldn't create a focus code. Try again.")
+
+
+@app.post("/api/focus/start")
+def api_focus_start():
+    user, error = require_user()
+    if error:
+        return error
+    data = request.get_json(silent=True) or {}
+    try:
+        duration = int(data.get("duration", 25))
+    except (TypeError, ValueError):
+        duration = 0
+    title = str(data.get("title", "Quiet focus time")).strip()[:48] or "Quiet focus time"
+    if duration not in {15, 25, 45, 60}:
+        return jsonify({"error": "Choose a 15, 25, 45 or 60 minute session."}), 400
+    with connect_db() as db:
+        code = make_room_code(db)
+        cursor = db.execute("INSERT INTO focus_rooms(code,title,duration_minutes,owner_id,started_at,status) VALUES(?,?,?,?,?,'active')", (code, title, duration, user["id"], now_ts()))
+        db.execute("INSERT INTO focus_participants(room_id,user_id,joined_at) VALUES(?,?,?)", (cursor.lastrowid, user["id"], now_ts()))
+    return jsonify({"ok": True, "code": code, "started_at": now_ts(), "duration": duration, "title": title})
+
+
+@app.post("/api/focus/join")
+def api_focus_join():
+    user, error = require_user()
+    if error:
+        return error
+    data = request.get_json(silent=True) or {}
+    code = str(data.get("code", "")).strip().upper()
+    with connect_db() as db:
+        room = db.execute("SELECT id,status FROM focus_rooms WHERE code=?", (code,)).fetchone()
+        if not room or room["status"] != "active":
+            return jsonify({"error": "That focus room isn't active."}), 404
+        db.execute("INSERT OR IGNORE INTO focus_participants(room_id,user_id,joined_at) VALUES(?,?,?)", (room["id"], user["id"], now_ts()))
+    return jsonify({"ok": True, "code": code})
+
+
+@app.get("/api/focus/<code>")
+def api_focus_status(code: str):
+    user, error = require_user()
+    if error:
+        return error
+    with connect_db() as db:
+        room = db.execute("SELECT * FROM focus_rooms WHERE code=?", (code.upper(),)).fetchone()
+        if not room:
+            return jsonify({"error": "Focus room not found."}), 404
+        participant = db.execute("SELECT 1 FROM focus_participants WHERE room_id=? AND user_id=?", (room["id"], user["id"])).fetchone()
+        if not participant:
+            return jsonify({"error": "Join this room first."}), 403
+        members = db.execute("SELECT u.username,p.completed_at,p.left_early FROM focus_participants p JOIN users u ON u.id=p.user_id WHERE p.room_id=? ORDER BY p.joined_at", (room["id"],)).fetchall()
+    return jsonify({"code": room["code"], "title": room["title"], "duration": room["duration_minutes"], "started_at": room["started_at"], "status": room["status"], "members": [{"name": r["username"], "completed": bool(r["completed_at"]), "left_early": bool(r["left_early"])} for r in members]})
+
+
+@app.post("/api/focus/complete")
+def api_focus_complete():
+    user, error = require_user()
+    if error:
+        return error
+    data = request.get_json(silent=True) or {}
+    code = str(data.get("code", "")).strip().upper()
+    with connect_db() as db:
+        room = db.execute("SELECT * FROM focus_rooms WHERE code=?", (code,)).fetchone()
+        if not room:
+            return jsonify({"error": "Focus room not found."}), 404
+        if now_ts() < room["started_at"] + room["duration_minutes"] * 60:
+            return jsonify({"error": "The timer hasn't finished yet. Keep going or end your session early."}), 400
+        db.execute("UPDATE focus_participants SET completed_at=? WHERE room_id=? AND user_id=? AND completed_at IS NULL", (now_ts(), room["id"], user["id"]))
+        remaining = db.execute("SELECT COUNT(*) n FROM focus_participants WHERE room_id=? AND completed_at IS NULL AND left_early=0", (room["id"],)).fetchone()["n"]
+        if remaining == 0:
+            db.execute("UPDATE focus_rooms SET status='completed' WHERE id=?", (room["id"],))
+    return jsonify({"ok": True})
+
+
+@app.post("/api/focus/leave")
+def api_focus_leave():
+    user, error = require_user()
+    if error:
+        return error
+    data = request.get_json(silent=True) or {}
+    code = str(data.get("code", "")).strip().upper()
+    with connect_db() as db:
+        room = db.execute("SELECT id FROM focus_rooms WHERE code=?", (code,)).fetchone()
+        if not room:
+            return jsonify({"error": "Focus room not found."}), 404
+        db.execute("UPDATE focus_participants SET left_early=1 WHERE room_id=? AND user_id=? AND completed_at IS NULL", (room["id"], user["id"]))
+        remaining = db.execute("SELECT COUNT(*) n FROM focus_participants WHERE room_id=? AND completed_at IS NULL AND left_early=0", (room["id"],)).fetchone()["n"]
+        if remaining == 0:
+            db.execute("UPDATE focus_rooms SET status='ended' WHERE id=?", (room["id"],))
+    return jsonify({"ok": True})
+
+
+@app.post("/api/attention/settings")
+def api_attention_settings():
+    """Store the user's explicit opt-in for focus-page attention summaries."""
+    user, error = require_user()
+    if error:
+        return error
+    data = request.get_json(silent=True) or {}
+    enabled = data.get("enabled")
+    if not isinstance(enabled, bool):
+        return jsonify({"error": "Choose whether the focus monitor is on or off."}), 400
+    with connect_db() as db:
+        db.execute(
+            "INSERT INTO attention_preferences(user_id,enabled,updated_at) VALUES(?,?,?) "
+            "ON CONFLICT(user_id) DO UPDATE SET enabled=excluded.enabled, updated_at=excluded.updated_at",
+            (user["id"], 1 if enabled else 0, now_ts()),
+        )
+    return jsonify({"ok": True, "enabled": enabled})
+
+
+@app.post("/api/attention/summary")
+def api_attention_summary():
+    """Add aggregate focus-page departures; never stores destination or page details."""
+    user, error = require_user()
+    if error:
+        return error
+    data = request.get_json(silent=True) or {}
+    try:
+        switches = int(data.get("switches", 0))
+        away_seconds = int(data.get("away_seconds", 0))
+    except (TypeError, ValueError):
+        return jsonify({"error": "Attention totals must be whole numbers."}), 400
+    if not (0 <= switches <= 250 and 0 <= away_seconds <= 21600):
+        return jsonify({"error": "Those attention totals are outside the allowed range."}), 400
+    if switches == 0 and away_seconds == 0:
+        return jsonify({"ok": True, "saved": False})
+
+    with connect_db() as db:
+        preference = db.execute("SELECT enabled FROM attention_preferences WHERE user_id=?", (user["id"],)).fetchone()
+        if not preference or not preference["enabled"]:
+            return jsonify({"error": "Turn on the focus monitor before saving attention totals."}), 403
+        active_room = db.execute(
+            "SELECT 1 FROM focus_rooms r JOIN focus_participants p ON p.room_id=r.id "
+            "WHERE p.user_id=? AND r.status='active' AND p.completed_at IS NULL AND p.left_early=0 LIMIT 1",
+            (user["id"],),
+        ).fetchone()
+        if not active_room:
+            return jsonify({"error": "Attention totals can only be saved during an active focus session."}), 409
+        db.execute(
+            "INSERT INTO attention_daily(user_id,log_date,switches,away_seconds) VALUES(?,?,?,?) "
+            "ON CONFLICT(user_id,log_date) DO UPDATE SET "
+            "switches=attention_daily.switches+excluded.switches, "
+            "away_seconds=attention_daily.away_seconds+excluded.away_seconds",
+            (user["id"], today_key(), switches, away_seconds),
+        )
+    return jsonify({"ok": True, "saved": True})
+
+
+@app.post("/api/attention/clear")
+def api_attention_clear():
+    """Clear saved focus-page attention summaries for the signed-in user."""
+    user, error = require_user()
+    if error:
+        return error
+    with connect_db() as db:
+        db.execute("DELETE FROM attention_daily WHERE user_id=?", (user["id"],))
+    return jsonify({"ok": True})
+
+
+@app.get("/health")
+def health():
+    return jsonify({"ok": True, "service": "better-hours-v3"})
+
+
+if __name__ == "__main__":
+    app.run(host="127.0.0.1", port=int(os.environ.get("PORT", "5000")), debug=os.environ.get("FLASK_DEBUG", "0") == "1")
