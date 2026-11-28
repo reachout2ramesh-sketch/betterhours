@@ -44,7 +44,8 @@ def init_db() -> None:
                 username TEXT NOT NULL,
                 email TEXT NOT NULL UNIQUE COLLATE NOCASE,
                 password_hash TEXT NOT NULL,
-                daily_budget INTEGER NOT NULL DEFAULT 120,
+                daily_budget INTEGER NOT NULL DEFAULT 0,
+                tutorial_completed INTEGER NOT NULL DEFAULT 0,
                 created_at INTEGER NOT NULL
             );
             CREATE TABLE IF NOT EXISTS usage_logs (
@@ -101,6 +102,9 @@ def init_db() -> None:
             );
             """
         )
+        columns = {row["name"] for row in db.execute("PRAGMA table_info(users)").fetchall()}
+        if "tutorial_completed" not in columns:
+            db.execute("ALTER TABLE users ADD COLUMN tutorial_completed INTEGER NOT NULL DEFAULT 0")
 
 
 init_db()
@@ -174,8 +178,8 @@ def register():
             try:
                 with connect_db() as db:
                     cursor = db.execute(
-                        "INSERT INTO users(username, email, password_hash, created_at) VALUES(?,?,?,?)",
-                        (username, email, generate_password_hash(password), now_ts()),
+                        "INSERT INTO users(username, email, password_hash, daily_budget, tutorial_completed, created_at) VALUES(?,?,?,?,0,?)",
+                        (username, email, generate_password_hash(password), 0, now_ts()),
                     )
                     user_id = cursor.lastrowid
                 session.clear()
@@ -270,8 +274,8 @@ def api_overview():
         attention_today = db.execute("SELECT switches,away_seconds FROM attention_daily WHERE user_id=? AND log_date=?", (uid, today)).fetchone()
     return jsonify({
         "demo": False,
-        "user": {"username": user["username"], "daily_budget": user["daily_budget"]},
-        "today": {"used": int(used), "remaining": max(0, int(user["daily_budget"])-int(used))},
+        "user": {"username": user["username"], "daily_budget": int(user["daily_budget"] or 0), "tutorial_completed": bool(user["tutorial_completed"])},
+        "today": {"used": int(used), "remaining": max(0, int(user["daily_budget"])-int(used)) if int(user["daily_budget"] or 0) else None},
         "week": week_values,
         "categories": [{"name": r["category"], "minutes": int(r["minutes"])} for r in categories],
         "logs": [{"category": r["category"], "minutes": r["minutes"], "note": r["note"], "created": datetime.fromtimestamp(r["created_at"]).astimezone().strftime("Today · %I:%M %p").lstrip("0")} for r in logs],
@@ -316,8 +320,8 @@ def api_budget():
         budget = int(data.get("budget", 0))
     except (TypeError, ValueError):
         budget = 0
-    if not 30 <= budget <= 600:
-        return jsonify({"error": "Choose a daily limit between 30 and 600 minutes."}), 400
+    if not 0 <= budget <= 1440:
+        return jsonify({"error": "Choose 0 for no goal, or a daily goal from 1 to 1,440 minutes."}), 400
     with connect_db() as db:
         db.execute("UPDATE users SET daily_budget=? WHERE id=?", (budget, user["id"]))
     return jsonify({"ok": True})
@@ -329,6 +333,16 @@ def make_invite_code(db: sqlite3.Connection) -> str:
         if not db.execute("SELECT 1 FROM squads WHERE invite_code=?", (code,)).fetchone():
             return code
     raise RuntimeError("Couldn't create an invite code. Try again.")
+
+
+@app.post("/api/tutorial/complete")
+def api_tutorial_complete():
+    user, error = require_user()
+    if error:
+        return error
+    with connect_db() as db:
+        db.execute("UPDATE users SET tutorial_completed=1 WHERE id=?", (user["id"],))
+    return jsonify({"ok": True})
 
 
 @app.post("/api/squads/create")
@@ -377,12 +391,12 @@ def api_focus_start():
         return error
     data = request.get_json(silent=True) or {}
     try:
-        duration = int(data.get("duration", 25))
+        duration = int(data.get("duration", 0))
     except (TypeError, ValueError):
         duration = 0
     title = str(data.get("title", "Quiet focus time")).strip()[:48] or "Quiet focus time"
-    if duration not in {15, 25, 45, 60}:
-        return jsonify({"error": "Choose a 15, 25, 45 or 60 minute session."}), 400
+    if not 1 <= duration <= 600:
+        return jsonify({"error": "Choose a focus length from 1 to 600 minutes."}), 400
     with connect_db() as db:
         code = make_room_code(db)
         cursor = db.execute("INSERT INTO focus_rooms(code,title,duration_minutes,owner_id,started_at,status) VALUES(?,?,?,?,?,'active')", (code, title, duration, user["id"], now_ts()))
