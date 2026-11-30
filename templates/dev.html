@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#ffffff"><title>Dev analytics — Better Hours</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static',filename='style.css') }}"><link rel="stylesheet" href="{{ url_for('static',filename='refresh.css') }}"></head>
+<body class="workspace-body dev-body"><main class="dev-shell">
+<header class="dev-header"><a class="landing-brand" href="/"><span class="landing-mark"><i></i><i></i><i></i><i></i></span><span>better<span>hours</span></span></a><div><span class="dev-live">PRIVATE / DEV</span><a class="dev-exit" href="{{ url_for('logout') }}">Log out ↗</a></div></header>
+<section class="dev-intro"><div class="section-kicker">PRODUCT ANALYTICS</div><h1>How Better Hours is doing.</h1><p>Anonymous, aggregate usage only. No names, emails, IP addresses or individual browsing histories.</p></section>
+<section class="dev-metrics">
+<article><small>UNIQUE VISITORS</small><b>{{ metrics.visitors }}</b></article><article><small>SESSIONS</small><b>{{ metrics.sessions }}</b></article><article><small>ENGAGED SESSIONS · 30S+</small><b>{{ metrics.engaged_sessions }}</b></article><article><small>ENGAGED VISITORS</small><b>{{ metrics.engaged_visitors }}</b></article>
+<article><small>AVG. TIME PER SESSION</small><b>{{ (metrics.avg_seconds // 60) }}m {{ metrics.avg_seconds % 60 }}s</b></article><article><small>RETURNING VISITORS</small><b>{{ metrics.returning }}</b></article><article><small>PAGE VIEWS</small><b>{{ metrics.page_views }}</b></article>
+<article><small>DAY 1 RETENTION</small><b>{{ (metrics.d1|string + '%') if metrics.d1 is not none else '—' }}</b><small>{{ metrics.d1_eligible }} eligible visitors</small></article><article><small>DAY 7 RETENTION</small><b>{{ (metrics.d7|string + '%') if metrics.d7 is not none else '—' }}</b><small>{{ metrics.d7_eligible }} eligible visitors</small></article>
+</section>
+<section class="dev-table"><div class="dev-table-head"><h2>Last 7 days</h2></div><div class="dev-table-scroll"><table><thead><tr><th>Day</th><th>Visitors</th><th>Sessions</th><th>Stayed 30s+</th></tr></thead><tbody>{% for day in metrics.daily %}<tr><td>{{ day.day }}</td><td>{{ day.visitors }}</td><td>{{ day.sessions }}</td><td>{{ day.engaged or 0 }}</td></tr>{% else %}<tr><td colspan="4">No visits yet.</td></tr>{% endfor %}</tbody></table></div></section>
+<section class="dev-table"><div class="dev-table-head"><h2>Pages</h2></div><div class="dev-table-scroll"><table><thead><tr><th>Page</th><th>Views</th></tr></thead><tbody>{% for page in metrics.pages %}<tr><td>{{ page.path }}</td><td>{{ page.views }}</td></tr>{% else %}<tr><td colspan="2">No page views yet.</td></tr>{% endfor %}</tbody></table></div></section>
+<p class="dev-footnote">A visitor is a random browser ID stored in a first-party cookie. A session becomes engaged after 30 seconds of visible time. D1 and D7 use first-visit cohorts and only include visitors old enough to qualify.</p>
+</main></body></html>
