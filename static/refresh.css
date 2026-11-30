@@ -309,3 +309,5 @@ body{position:relative}
 @media(max-width:700px){.dev-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.dev-shell{width:calc(100% - 24px);padding-top:20px}.dev-intro{padding:32px 0 20px}.dev-metrics article{padding:14px;min-height:94px}.start-card{padding:22px}}
 /* Keep only useful interface copy */
 .page-intro>div>p,.v3-hero-copy>p,.sidebar-nudge>p,.landing-feature>p,.landing-section-head>p{display:none!important}
+
+.manifesto-right>p:not(.manifesto-quote),.landing-closing>p{display:none!important}
