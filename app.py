@@ -182,8 +182,9 @@ def capture_anonymous_visit():
         return
     visitor_cookie = request.cookies.get("bh_visitor")
     session_cookie = request.cookies.get("bh_analytics_session")
-    if not visitor_cookie or not session_cookie:
+    if not visitor_cookie:
         visitor_cookie = secrets.token_urlsafe(24)
+    if not session_cookie:
         session_cookie = secrets.token_urlsafe(24)
     visitor_key = _analytics_hash(visitor_cookie)
     session_key = _analytics_hash(session_cookie)
