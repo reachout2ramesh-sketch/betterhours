@@ -1,6 +1,7 @@
 import os
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from app import app, init_db
 
@@ -31,6 +32,45 @@ class BetterHoursTests(unittest.TestCase):
     def test_landing_page_loads(self):
         self.assertEqual(self.client.get("/").status_code, 200)
 
+    def test_get_started_choice_page_loads(self):
+        response = self.client.get('/start')
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b'Continue as guest', response.data)
+        self.assertIn(b'Create account', response.data)
+
+    def test_guest_tutorial_can_be_completed(self):
+        self.client.get('/demo', follow_redirects=True)
+        self.csrf()
+        response = self.client.post('/api/tutorial/complete', json={}, headers={'X-CSRF-Token':'test-token'})
+        self.assertEqual(response.status_code, 200)
+        data = self.client.get('/api/overview').get_json()
+        self.assertTrue(data['user']['tutorial_completed'])
+
+    def test_dev_login_opens_protected_analytics_dashboard(self):
+        with patch.dict(os.environ, {'DEV_PASSWORD':'12345678'}):
+            response = self.client.post('/login', data={'email':'Dev','password':'12345678'}, follow_redirects=True)
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b'PRODUCT ANALYTICS', response.data)
+        self.assertEqual(self.client.get('/dev').status_code, 200)
+
+    def test_dev_dashboard_requires_dev_session(self):
+        response = self.client.get('/dev')
+        self.assertEqual(response.status_code, 302)
+
+    def test_anonymous_analytics_counts_visitors_and_engagement(self):
+        self.client.get('/')
+        self.client.get('/start')
+        response = self.client.post('/api/analytics/ping', data={'seconds':'45'})
+        self.assertEqual(response.status_code, 200)
+        import app as app_module
+        with app_module.connect_db() as db:
+            visitors = db.execute('SELECT COUNT(*) FROM analytics_visitors').fetchone()[0]
+            sessions = db.execute('SELECT COUNT(*) FROM analytics_sessions').fetchone()[0]
+            row = db.execute('SELECT engaged_seconds,page_views FROM analytics_sessions').fetchone()
+        self.assertEqual(visitors, 1)
+        self.assertEqual(sessions, 1)
+        self.assertEqual(row['engaged_seconds'], 30)
+        self.assertEqual(row['page_views'], 2)
     def test_demo_route_opens_workspace(self):
         response = self.client.get("/demo", follow_redirects=True)
         self.assertEqual(response.status_code, 200)
