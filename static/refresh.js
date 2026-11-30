@@ -229,7 +229,7 @@
     injectQuickTour();
     try {
       const data=await api("/api/overview");
-      if(!data.user?.tutorial_completed)showTour();
+      if(!data.user?.tutorial_completed){await new Promise(resolve=>setTimeout(resolve,260));showTour();}
       if(data.active_room)focusRoom={code:data.active_room.code,title:data.active_room.title,duration:Number(data.active_room.duration_minutes),startedAt:Number(data.active_room.started_at),completed:false};
     } catch(e) {}
   }
