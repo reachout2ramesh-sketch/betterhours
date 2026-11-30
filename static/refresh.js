@@ -80,7 +80,7 @@
     const overlay=$("#bh-tour"); if(overlay)overlay.hidden=true;
     document.querySelectorAll(".bh-tour-target").forEach(el=>el.classList.remove("bh-tour-target"));
     document.body.classList.remove("bh-tour-open");
-    if(!demo){try{await api("/api/tutorial/complete",{});}catch(e){toast("Tour closed. It may appear again next time.");}}
+    try{await api("/api/tutorial/complete",{});}catch(e){toast("Tour closed. It may appear again next time.");}
   }
   function escapeHtml(value) { return String(value||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
   function timeText(seconds) {
@@ -229,7 +229,7 @@
     injectQuickTour();
     try {
       const data=await api("/api/overview");
-      if(!demo&&!data.user?.tutorial_completed)showTour();
+      if(!data.user?.tutorial_completed)showTour();
       if(data.active_room)focusRoom={code:data.active_room.code,title:data.active_room.title,duration:Number(data.active_room.duration_minutes),startedAt:Number(data.active_room.started_at),completed:false};
     } catch(e) {}
   }
