@@ -11,6 +11,8 @@ services:
         generateValue: true
       - key: COOKIE_SECURE
         value: "1"
+      - key: DEV_PASSWORD
+        sync: false
       - key: PYTHON_VERSION
         value: 3.12.8
       - key: DATABASE_PATH
