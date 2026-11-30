@@ -3,12 +3,13 @@ from __future__ import annotations
 import os
 import secrets
 import sqlite3
+import hashlib
 import time
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
-from flask import Flask, flash, jsonify, redirect, render_template, request, session, url_for
+from flask import Flask, flash, g, jsonify, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -102,6 +103,27 @@ def init_db() -> None:
                 enabled INTEGER NOT NULL DEFAULT 0,
                 updated_at INTEGER NOT NULL
             );
+            CREATE TABLE IF NOT EXISTS analytics_visitors (
+                visitor_key TEXT PRIMARY KEY,
+                first_seen INTEGER NOT NULL,
+                last_seen INTEGER NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS analytics_sessions (
+                session_key TEXT PRIMARY KEY,
+                visitor_key TEXT NOT NULL REFERENCES analytics_visitors(visitor_key) ON DELETE CASCADE,
+                started_at INTEGER NOT NULL,
+                last_seen INTEGER NOT NULL,
+                engaged_seconds INTEGER NOT NULL DEFAULT 0,
+                page_views INTEGER NOT NULL DEFAULT 0
+            );
+            CREATE INDEX IF NOT EXISTS idx_analytics_sessions_started ON analytics_sessions(started_at);
+            CREATE INDEX IF NOT EXISTS idx_analytics_sessions_visitor ON analytics_sessions(visitor_key, started_at);
+            CREATE TABLE IF NOT EXISTS analytics_pageviews (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                session_key TEXT NOT NULL REFERENCES analytics_sessions(session_key) ON DELETE CASCADE,
+                path TEXT NOT NULL,
+                viewed_at INTEGER NOT NULL
+            );
             CREATE TABLE IF NOT EXISTS attention_daily (
                 user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
                 log_date TEXT NOT NULL,
@@ -148,9 +170,59 @@ def get_csrf_token() -> str:
     return str(session["csrf_token"])
 
 
+ANALYTICS_PATHS = {"/", "/start", "/login", "/register", "/app", "/demo"}
+
+def _analytics_hash(value: str) -> str:
+    return hashlib.sha256(value.encode("utf-8")).hexdigest()
+
+
+@app.before_request
+def capture_anonymous_visit():
+    if request.method != "GET" or request.path not in ANALYTICS_PATHS:
+        return
+    visitor_cookie = request.cookies.get("bh_visitor")
+    session_cookie = request.cookies.get("bh_analytics_session")
+    if not visitor_cookie or not session_cookie:
+        visitor_cookie = secrets.token_urlsafe(24)
+        session_cookie = secrets.token_urlsafe(24)
+    visitor_key = _analytics_hash(visitor_cookie)
+    session_key = _analytics_hash(session_cookie)
+    now = now_ts()
+    with connect_db() as db:
+        current = db.execute("SELECT visitor_key,last_seen FROM analytics_sessions WHERE session_key=?", (session_key,)).fetchone()
+        if current and (current["visitor_key"] != visitor_key or now - int(current["last_seen"]) > 1800):
+            session_cookie = secrets.token_urlsafe(24)
+            session_key = _analytics_hash(session_cookie)
+            current = None
+        db.execute(
+            "INSERT INTO analytics_visitors(visitor_key,first_seen,last_seen) VALUES(?,?,?) "
+            "ON CONFLICT(visitor_key) DO UPDATE SET last_seen=excluded.last_seen",
+            (visitor_key, now, now),
+        )
+        if not current:
+            db.execute(
+                "INSERT INTO analytics_sessions(session_key,visitor_key,started_at,last_seen,page_views) VALUES(?,?,?,?,1)",
+                (session_key, visitor_key, now, now),
+            )
+        else:
+            db.execute("UPDATE analytics_sessions SET last_seen=?,page_views=page_views+1 WHERE session_key=?", (now, session_key))
+        db.execute("INSERT INTO analytics_pageviews(session_key,path,viewed_at) VALUES(?,?,?)", (session_key, request.path, now))
+    g.analytics_cookies = (visitor_cookie, session_cookie)
+
+
+@app.after_request
+def set_analytics_cookies(response):
+    values = getattr(g, "analytics_cookies", None)
+    if values:
+        visitor_cookie, session_cookie = values
+        response.set_cookie("bh_visitor", visitor_cookie, max_age=31536000, httponly=True, secure=app.config["SESSION_COOKIE_SECURE"], samesite="Lax")
+        response.set_cookie("bh_analytics_session", session_cookie, httponly=True, secure=app.config["SESSION_COOKIE_SECURE"], samesite="Lax")
+    return response
+
+
 @app.before_request
 def protect_json_mutations():
-    if request.path.startswith("/api/") and request.method in {"POST", "PUT", "PATCH", "DELETE"}:
+    if request.path.startswith("/api/") and request.path != "/api/analytics/ping" and request.method in {"POST", "PUT", "PATCH", "DELETE"}:
         expected = session.get("csrf_token")
         supplied = request.headers.get("X-CSRF-Token")
         # Demo requests also get a CSRF token from the app shell before making mutations.
@@ -163,6 +235,11 @@ def home():
     if get_user():
         return redirect(url_for("workspace"))
     return render_template("home.html")
+
+
+@app.get("/start")
+def start():
+    return render_template("start.html")
 
 
 @app.get("/demo")
@@ -205,6 +282,15 @@ def login():
     if request.method == "POST":
         email = request.form.get("email", "").strip().lower()
         password = request.form.get("password", "")
+        if email == "dev":
+            configured_password = os.environ.get("DEV_PASSWORD", "")
+            if configured_password and secrets.compare_digest(password, configured_password):
+                session.clear()
+                session["is_dev"] = True
+                get_csrf_token()
+                return redirect(url_for("dev_dashboard"))
+            flash("Developer access is not configured or the password is incorrect.", "error")
+            return render_template("auth.html", mode="login")
         with connect_db() as db:
             user = db.execute("SELECT * FROM users WHERE email = ?", (email,)).fetchone()
         if user and check_password_hash(user["password_hash"], password):
@@ -214,6 +300,97 @@ def login():
             return redirect(url_for("workspace"))
         flash("Those details didn't match an account.", "error")
     return render_template("auth.html", mode="login")
+
+
+@app.get("/dev")
+def dev_dashboard():
+    if not session.get("is_dev"):
+        return redirect(url_for("login"))
+    now = now_ts()
+    day_start = now - 7 * 86400
+    with connect_db() as db:
+        totals = db.execute("""
+            SELECT COUNT(DISTINCT visitor_key) visitors,
+                   COUNT(*) sessions,
+                   COALESCE(SUM(page_views),0) page_views,
+                   COALESCE(SUM(CASE WHEN engaged_seconds>=30 THEN 1 ELSE 0 END),0) engaged_sessions,
+                   COALESCE(AVG(engaged_seconds),0) avg_seconds
+            FROM analytics_sessions
+        """).fetchone()
+        returning = db.execute("""
+            SELECT COUNT(*) FROM (
+              SELECT visitor_key FROM analytics_sessions GROUP BY visitor_key HAVING COUNT(*)>1
+            )
+        """).fetchone()[0]
+        engaged_visitors = db.execute("SELECT COUNT(DISTINCT visitor_key) FROM analytics_sessions WHERE engaged_seconds>=30").fetchone()[0]
+        d1 = db.execute("""
+            SELECT COUNT(*) eligible,
+              SUM(CASE WHEN EXISTS(
+                SELECT 1 FROM analytics_sessions later
+                WHERE later.visitor_key=v.visitor_key
+                  AND later.started_at>=v.first_seen+86400 AND later.started_at<v.first_seen+172800
+              ) THEN 1 ELSE 0 END) retained
+            FROM analytics_visitors v WHERE v.first_seen<=?
+        """, (now-86400,)).fetchone()
+        d7 = db.execute("""
+            SELECT COUNT(*) eligible,
+              SUM(CASE WHEN EXISTS(
+                SELECT 1 FROM analytics_sessions later
+                WHERE later.visitor_key=v.visitor_key
+                  AND later.started_at>=v.first_seen+604800 AND later.started_at<v.first_seen+691200
+              ) THEN 1 ELSE 0 END) retained
+            FROM analytics_visitors v WHERE v.first_seen<=?
+        """, (now-604800,)).fetchone()
+        daily = db.execute("""
+            SELECT date(started_at,'unixepoch','localtime') day,
+                   COUNT(*) sessions,
+                   COUNT(DISTINCT visitor_key) visitors,
+                   SUM(CASE WHEN engaged_seconds>=30 THEN 1 ELSE 0 END) engaged
+            FROM analytics_sessions WHERE started_at>=?
+            GROUP BY day ORDER BY day
+        """, (day_start,)).fetchall()
+        pages = db.execute("""
+            SELECT path,COUNT(*) views FROM analytics_pageviews
+            WHERE viewed_at>=? GROUP BY path ORDER BY views DESC
+        """, (day_start,)).fetchall()
+    def rate(row):
+        eligible = int(row["eligible"] or 0)
+        return round(100 * int(row["retained"] or 0) / eligible, 1) if eligible else None
+    return render_template("dev.html", metrics={
+        "visitors": int(totals["visitors"] or 0),
+        "sessions": int(totals["sessions"] or 0),
+        "page_views": int(totals["page_views"] or 0),
+        "engaged_sessions": int(totals["engaged_sessions"] or 0),
+        "engaged_visitors": int(engaged_visitors or 0),
+        "avg_seconds": round(float(totals["avg_seconds"] or 0)),
+        "returning": int(returning or 0),
+        "d1": rate(d1), "d7": rate(d7),
+        "d1_eligible": int(d1["eligible"] or 0), "d7_eligible": int(d7["eligible"] or 0),
+        "daily": [dict(row) for row in daily],
+        "pages": [dict(row) for row in pages],
+    })
+
+
+@app.post("/api/analytics/ping")
+def analytics_ping():
+    visitor_cookie = request.cookies.get("bh_visitor", "")
+    session_cookie = request.cookies.get("bh_analytics_session", "")
+    if not visitor_cookie or not session_cookie:
+        return jsonify({"ok": False}), 204
+    data = request.get_json(silent=True) or request.form
+    try:
+        seconds = max(0, min(30, int(data.get("seconds", 0))))
+    except (TypeError, ValueError):
+        seconds = 0
+    visitor_key = _analytics_hash(visitor_cookie)
+    session_key = _analytics_hash(session_cookie)
+    with connect_db() as db:
+        db.execute("""
+            UPDATE analytics_sessions
+            SET engaged_seconds=MIN(engaged_seconds+?,86400), last_seen=?
+            WHERE session_key=? AND visitor_key=?
+        """, (seconds, now_ts(), session_key, visitor_key))
+    return jsonify({"ok": True})
 
 
 @app.get("/logout")
@@ -242,7 +419,7 @@ def api_overview():
     user = get_user()
     if not user:
         if session.get("demo"):
-            return jsonify({"demo": True, "user": {"username": "Guest", "daily_budget": 0, "tutorial_completed": True}, "today": {"used": 0, "remaining": None}, "week": [0, 0, 0, 0, 0, 0, 0], "categories": [], "logs": [], "tasks": [], "squads": [], "leaderboard": [], "active_room": None, "weekly_focus": 0, "attention": {"enabled": False, "switches_today": 0, "away_seconds_today": 0}})
+            return jsonify({"demo": True, "user": {"username": "Guest", "daily_budget": 0, "tutorial_completed": bool(session.get("tutorial_completed", False))}, "today": {"used": 0, "remaining": None}, "week": [0, 0, 0, 0, 0, 0, 0], "categories": [], "logs": [], "tasks": [], "squads": [], "leaderboard": [], "active_room": None, "weekly_focus": 0, "attention": {"enabled": False, "switches_today": 0, "away_seconds_today": 0}})
         return jsonify({"error": "Sign in or open the demo."}), 401
 
     uid = user["id"]
@@ -348,9 +525,12 @@ def make_invite_code(db: sqlite3.Connection) -> str:
 
 @app.post("/api/tutorial/complete")
 def api_tutorial_complete():
-    user, error = require_user()
-    if error:
-        return error
+    user = get_user()
+    if not user and session.get("demo"):
+        session["tutorial_completed"] = True
+        return jsonify({"ok": True})
+    if not user:
+        return jsonify({"error": "Sign in or continue as guest."}), 401
     with connect_db() as db:
         db.execute("UPDATE users SET tutorial_completed=1 WHERE id=?", (user["id"],))
     return jsonify({"ok": True})
