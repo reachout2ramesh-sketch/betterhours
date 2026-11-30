@@ -74,7 +74,7 @@ class BetterHoursTests(unittest.TestCase):
     def test_demo_route_opens_workspace(self):
         response = self.client.get("/demo", follow_redirects=True)
         self.assertEqual(response.status_code, 200)
-        self.assertIn(b"YOU'RE IN THE DEMO", response.data)
+        self.assertIn(b"YOU'RE IN GUEST MODE", response.data)
 
     def test_new_account_starts_as_a_true_clean_slate(self):
         self.signup()
