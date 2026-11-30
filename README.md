@@ -4,7 +4,7 @@
 
 Better Hours is a calm, friend-powered digital-balance app. Set a personal screen-time plan, make honest manual check-ins, build a small squad, and use focus rooms to protect a block of time.
 
-V3 refreshes the workspace with a brighter editorial design system and adds an optional, privacy-first focus-page monitor.
+V3 uses a monochrome black-and-white dot system, a clean-slate first run, an automatic guided tour, and a private aggregate analytics dashboard.
 
 ## Run on Windows
 
@@ -23,8 +23,10 @@ py -3 -m venv .venv
 
 ## What is included
 
-- Responsive landing page and workspace, with a redesigned light editorial dashboard and forest/lime accent system.
-- Guest demo mode with browser-local persistence.
+- Responsive monochrome landing page and workspace with a black-and-white dotted visual system.
+- Guest mode with browser-local persistence and an automatic first-entry tutorial.
+- Get Started choice page for login, account creation or guest access.
+- Private developer analytics: anonymous unique visitors, engaged sessions, average visible time, returning visitors and D1/D7 retention. No names, emails or IP addresses are stored.
 - Email/password registration and sign-in; passwords are stored as hashes.
 - Personal daily screen-time budget and manual category check-ins.
 - Private squads with invite codes and friendly, plan-relative standings.
@@ -53,6 +55,7 @@ The repository includes `render.yaml` and `Procfile` for a Python web service. T
 2. In Render, choose **New → Blueprint** and connect the repository.
 3. Review the `better-hours-v3` web service and deploy it.
 4. Render generates `SECRET_KEY`; `COOKIE_SECURE=1` enables secure session cookies over HTTPS.
+5. In **Render → your service → Environment**, set `DEV_PASSWORD` to `12345678` (or a stronger private password you choose), then save and redeploy. To open the private dashboard, use the normal login form with username `Dev` and that password. Do not commit the password to GitHub.
 
 ### Important data-persistence limitation
 
