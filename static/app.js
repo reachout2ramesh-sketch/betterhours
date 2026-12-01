@@ -71,6 +71,12 @@
     document.body.classList.toggle('focus-page-away', attentionAway);
   }
 
+  window.BH_SYNC_ATTENTION = (enabled) => {
+    if (!state) return;
+    state.attention = { ...(state.attention || {}), enabled: Boolean(enabled) };
+    updateAttentionIndicator();
+  };
+
   function markAttentionAway() {
     if (!attentionCanRun() || attentionAway) return;
     attentionAway = true;
@@ -100,7 +106,7 @@
       attentionPending.away_seconds += elapsed;
       flushAttention();
     }
-    if (selectedView === 'focus') renderFocus();
+    if (selectedView === 'focus') refreshFocusView();
     if (selectedView === 'overview') renderOverview();
   }
 
@@ -184,6 +190,10 @@
       <div class="squad-layout"><section class="squad-large-card">${squad?`<div class="squad-banner"><div><div class="panel-kicker">YOUR SQUAD / THIS WEEK</div><h2>${escapeHtml(squad.name)}</h2><p>${squad.members} people making a little more room for life.</p></div><div class="invite-box"><small>INVITE CODE</small><b>${escapeHtml(squad.code)}</b></div></div><div class="content-head" style="margin:23px 0 9px"><h3>Friendly standings</h3><span style="font-size:8px;color:#899486">SCORE IS RELATIVE TO YOUR PLAN</span></div>${leaderRows()}`:`<div class="empty-state" style="padding:36px">No squad yet. Make one with friends or join with an invite code.</div>`}</section>
       <aside class="squad-actions-card"><div class="section-kicker">A GOOD GROUP STARTS SMALL</div><h3>Make it a shared goal.</h3><p>Pick one thing to try together this week. A shorter social scroll, a few focus sessions, or one screen-free evening.</p><button class="button button-dark button-compact" data-action="create-squad">Create a squad <span>↗</span></button><button class="button button-outline button-compact" data-action="join-squad">Join a squad <span>↗</span></button><p style="margin-top:17px;font-size:8px">Your personal activity is yours to manage. Squad stats show only what you choose to log.</p></aside></div>`;
   }
+  function refreshFocusView() {
+    if (typeof window.BH_SET_VIEW === 'function') window.BH_SET_VIEW('focus');
+    else renderFocus();
+  }
   function renderFocus() {
     const active = activeRoom;
     const attention = state.attention || { enabled: false, switches_today: 0, away_seconds_today: 0 };
@@ -222,7 +232,13 @@
     selectedView = view;
     $$('.view-panel').forEach(el=>el.classList.toggle('active',el.id===`view-${view}`));
     $$('.side-link').forEach(el=>el.classList.toggle('active',el.dataset.view===view));
-    if (view==='overview') renderOverview(); if(view==='tasks')renderTasks(); if(view==='squads')renderSquads(); if(view==='focus')renderFocus(); if(view==='progress')renderProgress(); if(view==='settings')renderSettings();
+    if (view==='overview') renderOverview();
+    if (view==='tasks') renderTasks();
+    if (view==='squads') renderSquads();
+    if (view==='focus') refreshFocusView();
+    else if (typeof window.BH_SET_VIEW === 'function') window.BH_SET_VIEW(view);
+    if (view==='progress') renderProgress();
+    if (view==='settings') renderSettings();
     window.scrollTo({top:0,behavior:'smooth'});
   }
   async function refresh() {
@@ -272,7 +288,7 @@
           toast('You did it. Take a second to enjoy that.');
         }
         updateAttentionIndicator();
-        setTimeout(() => { if (selectedView === 'focus') renderFocus(); }, 900);
+        setTimeout(() => { if (selectedView === 'focus') refreshFocusView(); }, 900);
       }
     };
     tick();
@@ -291,7 +307,7 @@
         state.attention.enabled = enabled;
         saveGuest();
         updateAttentionIndicator();
-        renderFocus();
+        refreshFocusView();
         toast(enabled ? 'Focus monitor is on. It runs only during a focus session.' : 'Focus monitor is off.');
         return;
       }
@@ -304,18 +320,18 @@
         state.attention.switches_today = 0;
         state.attention.away_seconds_today = 0;
         saveGuest();
-        renderFocus();
+        refreshFocusView();
         toast('Your focus monitor history has been cleared.');
         return;
       }
       if(action==='start-focus'){
         if(isDemo){activeRoom={code:'LOCAL',title:'Quiet focus time',duration:selectedDuration,startedAt:Date.now()/1000,completed:false};}
         else {const data=await api('/api/focus/start',{duration:selectedDuration,title:'Quiet focus time'});activeRoom={...data,startedAt:data.started_at,completed:false};}
-        renderFocus();updateAttentionIndicator();toast('Your focus room is open. Invite a friend with the code.');return;
+        refreshFocusView();updateAttentionIndicator();toast('Your focus room is open. Invite a friend with the code.');return;
       }
       if(action==='copy-code'&&activeRoom){await navigator.clipboard?.writeText(activeRoom.code);toast('Room code copied.');return;}
-      if(action==='end-focus'&&activeRoom){markAttentionPresent();await flushAttention();if(!isDemo)await api('/api/focus/leave',{code:activeRoom.code});activeRoom=null;clearInterval(timerInterval);updateAttentionIndicator();renderFocus();toast('Session ended. You can start again whenever.');return;}
-      if(action==='focus-done'){activeRoom=null;updateAttentionIndicator();renderFocus();return;}
+      if(action==='end-focus'&&activeRoom){markAttentionPresent();await flushAttention();if(!isDemo)await api('/api/focus/leave',{code:activeRoom.code});activeRoom=null;clearInterval(timerInterval);updateAttentionIndicator();refreshFocusView();toast('Session ended. You can start again whenever.');return;}
+      if(action==='focus-done'){activeRoom=null;updateAttentionIndicator();refreshFocusView();return;}
     }catch(error){toast(error.message);}
   }
   document.addEventListener('click',async event=>{
@@ -324,7 +340,7 @@
     const action=event.target.closest('[data-action]');if(action){event.preventDefault();await handleAction(action.dataset.action,action);return;}
     const taskToggle=event.target.closest('[data-task-toggle]');if(taskToggle){const id=Number(taskToggle.dataset.taskToggle);try{if(isDemo){const task=state.tasks.find(t=>t.id===id);if(task)task.done=!task.done;saveGuest();}else await api('/api/tasks/toggle',{id});await refresh();}catch(error){toast(error.message);}return;}
     const taskDelete=event.target.closest('[data-task-delete]');if(taskDelete){const id=Number(taskDelete.dataset.taskDelete);try{if(isDemo){state.tasks=state.tasks.filter(t=>t.id!==id);saveGuest();}else await api('/api/tasks/delete',{id});await refresh();}catch(error){toast(error.message);}return;}
-    const duration=event.target.closest('[data-duration]');if(duration){selectedDuration=Number(duration.dataset.duration);renderFocus();return;}
+    const duration=event.target.closest('[data-duration]');if(duration){selectedDuration=Number(duration.dataset.duration);refreshFocusView();return;}
   });
   $('#modal-close')?.addEventListener('click',closeModal);$('#modal-backdrop')?.addEventListener('click',e=>{if(e.target.id==='modal-backdrop')closeModal();});document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();});
   // Transparent focus-page monitoring: only aggregate departures/returns while an opted-in focus room is active.
