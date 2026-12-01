@@ -13,16 +13,16 @@
   };
   let focusRoom = null, timerId = null, soundContext = null, soundMaster = null;
   let soundNodes = [], soundLoop = null, activeSound = "", soundPlaying = false, volume = 0.32;
-  let tourIndex = 0;
+  let tourIndex = 0, focusRenderSeq = 0;
   const tourSlides = [
-    {view:"overview",selector:'.side-link[data-view="overview"]',kicker:"01 / YOUR HOME",title:"This is your home base.",body:"Your day starts here. Everything stays empty until you choose to add something. No sample progress, no pressure.",note:"A fresh page. Your pace."},
-    {view:"overview",selector:".v3-hero-panel",kicker:"02 / YOUR DAILY GOAL",title:"Set a goal only when you want.",body:"Choose a daily screen-time goal that fits your real life. Leave it blank for now, change it later, or remove it.",note:"Your goal is a guide, not a grade."},
-    {view:"tasks",selector:'.side-link[data-view="tasks"]',kicker:"03 / YOUR TASKS",title:"Keep the next thing in view.",body:"Add tasks when they are useful. You can leave this list completely empty; nothing is pre-filled.",note:"One task is enough to begin."},
-    {view:"focus",selector:".bh-focus-card",kicker:"04 / FOCUS ROOM",title:"Choose your own focus time.",body:"Enter any duration, add an optional task name, and start only when you are ready. The timer begins at zero.",note:"No fixed routine. You choose."},
-    {view:"focus",selector:".bh-sound-card",kicker:"05 / YOUR SOUND",title:"A soundtrack, if you want one.",body:"White, pink and brown noise, generated rain, and original lo-fi are ready here. Nothing plays automatically.",note:"Nothing playing until you press Play."},
-    {view:"focus",selector:".bh-monitor-card",kicker:"06 / YOUR PRIVACY",title:"The focus monitor is optional.",body:"It is off by default. If you turn it on, it only counts when this page loses focus and when you return during an active session. It cannot see other apps or tabs.",note:"Private to you. Never shared."},
-    {view:"squads",selector:'.side-link[data-view="squads"]',kicker:"07 / YOUR PEOPLE",title:"Squads are yours to create.",body:"Create a squad or join with a friend's code whenever you like. No members or leaderboard entries are invented for you.",note:"Together, only when you choose."},
-    {view:"progress",selector:'.side-link[data-view="progress"]',kicker:"08 / YOUR PROGRESS",title:"Real activity builds your picture.",body:"Your charts and summaries fill in as you log real check-ins and complete focus sessions. Until then, they stay empty.",note:"No fake stats. No streak pressure."}
+    {view:"overview",selector:'.side-link[data-view="overview"]',kicker:"01 / TODAY",title:"Start here.",body:"Your workspace is empty until you add something. Nothing is pre-filled.",note:"Nothing to set up first."},
+    {view:"overview",selector:".v3-hero-panel",kicker:"02 / DAILY LIMIT",title:"Set a daily limit.",body:"Choose a target, or leave it unset. You can change it later.",note:"No goal is required."},
+    {view:"tasks",selector:'.side-link[data-view="tasks"]',kicker:"03 / TASKS",title:"Keep a task list.",body:"Add the things you want to remember. Cross them off when they’re done.",note:"Add one, or none."},
+    {view:"focus",selector:".bh-focus-card",kicker:"04 / FOCUS ROOM",title:"Start a focus session.",body:"Set the length and an optional task. The timer starts only when you press Start.",note:"You choose the duration."},
+    {view:"focus",selector:".bh-sound-card",kicker:"05 / SOUND",title:"Add background sound.",body:"Choose a sound when it helps. Playback is always manual.",note:"Nothing starts by itself."},
+    {view:"focus",selector:".bh-monitor-card",kicker:"06 / PRIVACY",title:"The focus monitor is optional.",body:"It records when this page loses focus during a session. It cannot see other apps or tabs.",note:"Off until you turn it on."},
+    {view:"squads",selector:'.side-link[data-view="squads"]',kicker:"07 / SQUADS",title:"Work with friends.",body:"Create a squad or join one using an invite code.",note:"No one is added automatically."},
+    {view:"progress",selector:'.side-link[data-view="progress"]',kicker:"08 / PROGRESS",title:"Your activity appears here.",body:"Progress is based on your own check-ins and completed focus sessions.",note:"No sample stats."}
   ];
   function ensureTour() {
     if ($("#bh-tour")) return;
@@ -89,14 +89,30 @@
   }
   function buildFocusMarkup(active,attention={enabled:false,switches_today:0,away_seconds_today:0}) {
     const enabled=Boolean(attention.enabled);
-    const awayText=(seconds)=>{const total=Math.max(0,Number(seconds)||0),mins=Math.floor(total/60),rest=total%60;return mins?`${mins}m ${rest}s`:`${rest}s`;};
-    const monitorMarkup=`      <section class="bh-monitor-card"><div><div class="bh-focus-kicker">OPTIONAL / PRIVATE TO YOU</div><h3>Focus page monitor</h3><p>When enabled, it only measures when this Better Hours page loses focus and when you return during an active focus session. It cannot see which app or tab you opened.</p><div class="bh-monitor-totals"><span><b>${enabled?(Number(attention.switches_today)||0):"—"}</b> returns today</span><span><b>${enabled?awayText(attention.away_seconds_today):"—"}</b> away today</span></div><div class="bh-monitor-actions"><button type="button" data-action="toggle-attention">${enabled?'Turn monitor off':'Turn monitor on'}</button><button type="button" class="quiet" data-action="clear-attention">Clear totals</button><small>${enabled?'Monitor enabled':'Off by default'} · never shared with your squad</small></div></div><span class="bh-monitor-indicator ${enabled?'on':''}">${enabled?'ON':'OFF'}</span></section>`;
+    const awayText=(seconds)=>{const total=Math.max(0,Number(seconds)||0),mins=Math.floor(total/60),rest=total%60;return mins?(`${mins}m ${rest}s`):(`${rest}s`);};
+    const monitorMarkup=`<section class="bh-monitor-card">
+      <div class="bh-monitor-copy">
+        <div class="bh-focus-kicker">PRIVACY</div>
+        <h3>Focus monitor</h3>
+        <p>Tracks when this page loses focus during a session. It cannot see other apps or tabs.</p>
+        <div class="bh-monitor-totals">
+          <span><b>${enabled?(Number(attention.switches_today)||0):"—"}</b> returns</span>
+          <span><b>${enabled?awayText(attention.away_seconds_today):"—"}</b> away</span>
+        </div>
+        <div class="bh-monitor-actions">
+          <button type="button" data-bh-monitor="toggle">${enabled?'Turn off':'Turn on'}</button>
+          <button type="button" class="quiet" data-bh-monitor="clear">Clear totals</button>
+          <small>${enabled?'On':'Off'}</small>
+        </div>
+      </div>
+      <span class="bh-monitor-indicator ${enabled?'on':''}">${enabled?'ON':'OFF'}</span>
+    </section>`;
     const clock=active ? timeText(Math.max(0,active.startedAt+active.duration*60-Date.now()/1000)) : "00:00";
     const timer=active
-      ? '<div class="bh-focus-kicker">YOUR SESSION / '+escapeHtml(active.code||"PERSONAL")+'</div><h2>'+escapeHtml(active.title||"Focus session")+'</h2><p>One thing at a time. You set this block of time.</p><div class="bh-focus-clock" id="bh-focus-clock" aria-live="off">'+clock+'</div><div class="bh-focus-status">● SESSION IN PROGRESS</div><button class="bh-focus-secondary" id="bh-focus-end" type="button">End session early</button>'
-      : '<div class="bh-focus-kicker">A LITTLE SPACE TO THINK</div><h2>Lock in.<br><em>Let the rest wait.</em></h2><p>Choose your own time and give one task your attention. You can change the length every time.</p><div class="bh-focus-clock" id="bh-focus-clock">00:00</div><div class="bh-focus-fields"><label>Focus length <span>(minutes)</span><input id="bh-focus-minutes" type="number" min="1" max="600" step="1" inputmode="numeric" placeholder="e.g. 35"></label><label>Your task <span>(optional)</span><input id="bh-focus-title" type="text" maxlength="48" placeholder="e.g. Finish my science notes"></label></div><button class="bh-focus-primary" id="bh-focus-start" type="button">Start my focus session ↗</button><small class="bh-focus-hint">1–600 minutes. No presets; you choose the length.</small>';
-    const sounds=[["white","〰","White noise","Steady and even"],["pink","≈","Pink noise","Soft and balanced"],["brown","◒","Brown noise","Deep and low"],["rain","☂","Rain ambience","Gentle generated rainfall"],["lofi","♫","Original lo-fi","Made in your browser"]];
-    return '<div class="bh-focus-refresh"><div class="bh-focus-heading"><div><div class="bh-focus-kicker">YOUR OWN FOCUS SPACE</div><h1>Find your <em>flow.</em></h1><p>A quiet place to do one thing well, at your pace.</p></div><button class="bh-tour-replay" data-tour-replay type="button">Quick tour ↗</button></div><div class="bh-focus-grid"><section class="bh-focus-card">'+timer+'</section><aside class="bh-focus-aside"><div class="bh-aside-orbit">✦</div><div class="bh-focus-kicker">KEEP IT SIMPLE</div><h3>Make a little promise to yourself.</h3><p>Pick one task, set a realistic window, and give it a go. A break is always allowed.</p><div class="bh-aside-note">Your focus time is yours. No streaks. No pressure.</div><form id="bh-focus-join"><label>Have a room code?<input name="code" maxlength="6" placeholder="e.g. 7A2C9F" autocomplete="off" required></label><button type="submit">Join a friend&rsquo;s room ↗</button></form></aside></div><section class="bh-sound-card"><div class="bh-sound-heading"><div><div class="bh-focus-kicker">SET YOUR SOUNDTRACK</div><h3>Choose what you hear.</h3><p>Generated in this browser. No ads or external music links.</p></div><span class="bh-sound-status" id="bh-sound-status">READY</span></div><div class="bh-sound-grid">'+sounds.map(s=>'<button type="button" class="bh-sound-choice '+(activeSound===s[0]&&soundPlaying?'active':'')+'" data-bh-sound="'+s[0]+'"><span class="bh-sound-icon">'+s[1]+'</span><span><b>'+s[2]+'</b><small>'+s[3]+'</small></span><i>'+(activeSound===s[0]&&soundPlaying?'Playing':'Play')+'</i></button>').join("")+'</div><div class="bh-sound-controls"><label>Volume <input id="bh-sound-volume" type="range" min="0" max="100" value="'+Math.round(volume*100)+'"></label><span id="bh-sound-now">Nothing playing</span><button id="bh-sound-toggle" type="button" '+(activeSound?'':'disabled')+'>'+(soundPlaying?'Pause':'Resume')+'</button><button id="bh-sound-stop" type="button" '+(activeSound?'':'disabled')+'>Stop</button></div><small class="bh-sound-note">Tip: start a sound, then leave it running while you work. Keep the volume comfortable.</small></section>'+monitorMarkup+'</div>';
+      ? '<div class="bh-focus-kicker">SESSION IN PROGRESS</div><h2>'+escapeHtml(active.title||"Focus session")+'</h2><div class="bh-focus-clock" id="bh-focus-clock" aria-live="off">'+clock+'</div><button class="bh-focus-secondary" id="bh-focus-end" type="button">End session</button>'
+      : '<div class="bh-focus-kicker">TIMER</div><h2>Ready when you are.</h2><div class="bh-focus-clock" id="bh-focus-clock">00:00</div><div class="bh-focus-fields"><label>Minutes<input id="bh-focus-minutes" type="number" min="1" max="600" step="1" inputmode="numeric" placeholder="25"></label><label>Task <span>(optional)</span><input id="bh-focus-title" type="text" maxlength="48" placeholder="e.g. Science notes"></label></div><button class="bh-focus-primary" id="bh-focus-start" type="button">Start focus</button>';
+    const sounds=[["white","〰","White noise"],["pink","≈","Pink noise"],["brown","◒","Brown noise"],["rain","☂","Rain"],["lofi","♫","Lo-fi"]];
+    return '<div class="bh-focus-refresh"><div class="bh-focus-heading"><div><div class="bh-focus-kicker">BETTER HOURS</div><h1>Focus room</h1></div></div><div class="bh-focus-grid"><section class="bh-focus-card">'+timer+'</section><aside class="bh-focus-aside"><div class="bh-focus-kicker">WITH FRIENDS</div><h3>Join a room</h3><form id="bh-focus-join"><label>Room code<input name="code" maxlength="6" placeholder="6-character code" autocomplete="off" required></label><button type="submit">Join room</button></form></aside></div><section class="bh-sound-card"><div class="bh-sound-heading"><div><div class="bh-focus-kicker">SOUND</div><h3>Background sound</h3></div><span class="bh-sound-status" id="bh-sound-status">READY</span></div><div class="bh-sound-grid">'+sounds.map(s=>'<button type="button" class="bh-sound-choice '+(activeSound===s[0]&&soundPlaying?'active':'')+'" data-bh-sound="'+s[0]+'"><span class="bh-sound-icon">'+s[1]+'</span><span><b>'+s[2]+'</b></span><i>'+(activeSound===s[0]&&soundPlaying?'Playing':'Play')+'</i></button>').join("")+'</div><div class="bh-sound-controls"><label>Volume <input id="bh-sound-volume" type="range" min="0" max="100" value="'+Math.round(volume*100)+'"></label><span id="bh-sound-now">Nothing playing</span><button id="bh-sound-toggle" type="button" '+(activeSound?'':'disabled')+'>'+(soundPlaying?'Pause':'Resume')+'</button><button id="bh-sound-stop" type="button" '+(activeSound?'':'disabled')+'>Stop</button></div></section>'+monitorMarkup+'</div>';
   }
   async function fetchActiveRoom() {
     if(demo)return null;
@@ -107,10 +123,12 @@
     } catch { return null; }
   }
   async function renderFocus() {
-    const panel=$("#view-focus"); if(!panel)return;
+    const seq=++focusRenderSeq;
+    const panel=$("#view-focus"); if(!panel || !panel.classList.contains("active"))return;
     let overview={attention:{enabled:false,switches_today:0,away_seconds_today:0}};
     if(demo){try{overview=JSON.parse(localStorage.getItem("bh-demo-state")||"{}")||overview;}catch(e){}}
     else {try{overview=await api("/api/overview");}catch(e){}}
+    if(seq!==focusRenderSeq || !panel.classList.contains("active"))return;
     const remote=overview.active_room;
     const active=focusRoom || (remote?{code:remote.code,title:remote.title,duration:Number(remote.duration_minutes),startedAt:Number(remote.started_at),completed:false}:null);
     if(active && !focusRoom)focusRoom=active;
@@ -216,14 +234,38 @@
   });
   document.addEventListener("input",e=>{if(e.target.id==="bh-sound-volume"){volume=Number(e.target.value)/100;if(soundMaster&&soundContext)soundMaster.gain.setTargetAtTime(volume,soundContext.currentTime,.08);}});
   document.addEventListener("submit",async e=>{if(e.target.id==="bh-focus-join"){e.preventDefault();await joinFocus(e.target);}});
-  const focusPanel=$("#view-focus");
-  if(focusPanel){
-    const observer=new MutationObserver(()=>{
-      if(!focusPanel.querySelector(".bh-focus-refresh"))renderFocus();
-      if($("#bh-tour")&&!$("#bh-tour").hidden)setTimeout(positionTour,90);
-    });
-    observer.observe(focusPanel,{childList:true,subtree:true});
+  async function handleMonitorAction(action) {
+    try {
+      const current=demo
+        ? (()=>{try{return JSON.parse(localStorage.getItem("bh-demo-state")||"{}").attention||{};}catch{return {};}})()
+        : ((await api("/api/overview")).attention||{});
+      if(action==="toggle"){
+        const enabled=!Boolean(current.enabled);
+        if(demo){
+          let state={};try{state=JSON.parse(localStorage.getItem("bh-demo-state")||"{}")||{};}catch(e){}
+          state.attention={enabled,switches_today:Number(current.switches_today)||0,away_seconds_today:Number(current.away_seconds_today)||0};
+          localStorage.setItem("bh-demo-state",JSON.stringify(state));
+        } else await api("/api/attention/settings",{enabled});
+        window.BH_SYNC_ATTENTION?.(enabled);
+      } else if(action==="clear"){
+        if(!window.confirm("Clear your focus monitor totals?"))return;
+        if(demo){
+          let state={};try{state=JSON.parse(localStorage.getItem("bh-demo-state")||"{}")||{};}catch(e){}
+          state.attention={...current,switches_today:0,away_seconds_today:0};
+          localStorage.setItem("bh-demo-state",JSON.stringify(state));
+        } else await api("/api/attention/clear",{});
+      }
+      await renderFocus();
+    } catch(e) { toast(e.message); }
   }
+  window.BH_SET_VIEW = (view) => {
+    if(view==="focus") renderFocus();
+    else focusRenderSeq++;
+  };
+  document.addEventListener("click",e=>{
+    const monitor=e.target.closest("[data-bh-monitor]");
+    if(monitor){e.preventDefault();handleMonitorAction(monitor.dataset.bhMonitor);}
+  });
   async function init() {
     if(!demo){try{localStorage.removeItem("bh-demo-state");}catch(e){}}
     injectQuickTour();
