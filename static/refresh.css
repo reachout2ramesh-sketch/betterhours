@@ -311,3 +311,38 @@ body{position:relative}
 .page-intro>div>p,.v3-hero-copy>p,.sidebar-nudge>p,.landing-feature>p,.landing-section-head>p{display:none!important}
 
 .manifesto-right>p:not(.manifesto-quote),.landing-closing>p{display:none!important}
+
+
+/* Focus room: timer first, supporting tools second. */
+.bh-focus-heading{margin:0 0 14px!important}
+.bh-focus-heading h1{font-size:clamp(28px,3vw,38px)!important;letter-spacing:-.045em!important}
+.bh-focus-grid{grid-template-columns:minmax(0,1.4fr) minmax(220px,.72fr)!important;gap:12px!important}
+.bh-focus-card{min-height:0!important;padding:28px!important;border-radius:14px!important;box-shadow:none!important;background:#f6f6f6!important;background-image:radial-gradient(#c8c8c8 .85px,transparent 1px)!important;background-size:14px 14px!important}
+.bh-focus-card h2{font-size:clamp(22px,2.4vw,30px)!important;letter-spacing:-.04em!important;margin:8px 0!important}
+.bh-focus-card>p{display:none!important}
+.bh-focus-clock{font-size:clamp(58px,8vw,82px)!important;margin:20px 0!important}
+.bh-focus-fields{grid-template-columns:1fr 1fr!important;margin:0 0 14px!important}
+.bh-focus-primary,.bh-focus-aside form button{background:#080808!important;color:#fff!important;border-radius:8px!important;width:100%!important}
+.bh-focus-aside{min-height:250px!important;padding:24px!important;border:1px solid #ddd!important;border-radius:14px!important;box-shadow:none!important;background:#fff!important;color:#111!important;background-image:none!important}
+.bh-focus-aside h3{font-size:22px!important;color:#111!important;margin:8px 0 18px!important}
+.bh-focus-aside label{color:#222!important}
+.bh-focus-aside input{border-radius:8px!important}
+.bh-focus-aside form{margin-top:0!important}
+.bh-sound-card,.bh-monitor-card{border-radius:14px!important;box-shadow:none!important}
+.bh-sound-card{margin-top:12px!important;padding:20px!important}
+.bh-sound-heading{margin-bottom:12px!important}
+.bh-sound-heading h3{font-size:18px!important;margin:6px 0!important}
+.bh-sound-heading p{display:none!important}
+.bh-sound-grid{gap:8px!important}
+.bh-sound-choice{padding:11px!important;border-radius:8px!important;min-height:54px!important}
+.bh-sound-choice small{display:none!important}
+.bh-sound-controls{margin-top:12px!important;padding-top:12px!important}
+.bh-sound-note{display:none!important}
+.bh-monitor-card{margin-top:12px!important;padding:18px 20px!important}
+.bh-monitor-card p{font-size:11px!important;line-height:1.45!important;max-width:560px!important;margin:5px 0 10px!important}
+.bh-monitor-card h3{font-size:17px!important;margin:5px 0!important}
+.bh-monitor-totals{margin:7px 0!important}
+.bh-monitor-actions{gap:8px!important}
+.bh-monitor-actions small{display:none!important}
+@media(max-width:900px){.bh-focus-grid{grid-template-columns:1fr!important}.bh-focus-aside{min-height:0!important}}
+@media(max-width:620px){.bh-focus-card{padding:22px!important}.bh-focus-fields{grid-template-columns:1fr!important}.bh-sound-grid{grid-template-columns:1fr 1fr!important}.bh-sound-controls{flex-wrap:wrap!important}}
