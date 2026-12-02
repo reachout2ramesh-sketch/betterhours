@@ -3,7 +3,6 @@
   const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
   const isDemo = Boolean(window.BH_IS_DEMO);
   const csrf = $('meta[name="csrf-token"]')?.content || '';
-  const categoryIcons = { Social: '◎', Video: '▶', Gaming: '✳', Browsing: '⌕', Other: '＋' };
   const colors = ['#d4a58d', '#a9b99d', '#d3d88e', '#adb6cf', '#c8aa79'];
   let selectedView = 'overview';
   let selectedDuration = 25;
@@ -272,7 +271,7 @@
     const tasks = state.tasks || [];
     const pending = tasks.filter(task => !task.done);
     const done = tasks.filter(task => task.done);
-    const row = task => `<div class="task-row ${task.done?'is-done':''}"><button type="button" class="task-check" data-task-toggle="${task.id}" aria-label="${task.done?'Mark as open':'Mark as complete'}" aria-pressed="${task.done}">${task.done?'✓':''}</button><span>${escapeHtml(task.title)}</span><button type="button" class="task-delete" data-task-delete="${task.id}" aria-label="Delete task">×</button></div>`;
+    const row = task => `<div class="task-row ${task.done?'is-done':''}"><button type="button" class="task-check" data-task-toggle="${task.id}" aria-label="${task.done?'Mark as open':'Mark as complete'}" aria-pressed="${task.done}">${task.done?'<svg aria-hidden="true" viewBox="0 0 16 16"><path d="m3 8 3 3 7-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>':''}</button><span>${escapeHtml(task.title)}</span><button type="button" class="task-delete" data-task-delete="${task.id}" aria-label="Delete task">×</button></div>`;
     $('#view-tasks').innerHTML = `<div class="page-intro"><div><h1>Tasks</h1></div><div class="page-actions"><button class="button button-ink button-compact" data-action="add-task">＋ Add task</button></div></div>
       <div class="tasks-layout">
         <section class="content-card tasks-card"><div class="content-head"><h3>To do</h3><span class="v3-meta-label">${pending.length} OPEN</span></div>${pending.length?pending.map(row).join(''):'<div class="empty-state">No tasks yet.</div>'}</section>
