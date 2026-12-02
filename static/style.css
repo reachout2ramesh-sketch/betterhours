@@ -445,7 +445,7 @@ html.has-motion [data-reveal]:not(.is-visible){opacity:0;transform:translateY(24
 .content-card{padding:22px 23px!important}
 .content-head h3{color:#263329!important;font-size:15px!important;letter-spacing:-.04em!important}
 .content-head a,.content-head button{color:#728466!important;font-size:10px!important}
-.v3-card-footnote,.v3-meta-label{color:#899487!important;font-size:9px!important;letter-spacing:.09em!important}
+.v3-card-footnote,.small-count{color:#899487!important;font-size:9px!important;letter-spacing:.09em!important}
 .week-bars .bar-track,.progress-bars .bar-track{background:#e8ece3!important;border-radius:10px!important}
 .week-bars .bar-track i,.progress-bars .bar-track i{background:#a9c86a!important;border-radius:10px!important}
 .bar-day.today .bar-track i{background:#273a2a!important}
