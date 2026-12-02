@@ -564,7 +564,7 @@ body.marketing-body,body.workspace-body{background:#fff!important;color:var(--bh
   background:#fff!important;color:#111!important;border:1px solid #e2e2e2!important;
   border-radius:12px!important;box-shadow:none!important;
 }
-.summary-card{width:100%;text-align:left;cursor:pointer;transition:background .2s,border-color .2s,transform .2s!important}
+.summary-card{font:inherit!important;width:100%;text-align:left;cursor:pointer;transition:background .2s,border-color .2s,transform .2s!important}
 .summary-card:hover{background:#f8f8f8!important;border-color:#aaa!important;transform:translateY(-2px)}
 .summary-card-top,.summary-card-value,.summary-card-note{color:#111!important}
 .summary-card-note{color:#777!important}
