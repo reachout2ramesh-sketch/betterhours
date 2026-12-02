@@ -254,19 +254,20 @@
     const active = activeRoom;
     const attention = state.attention || { enabled: false, switches_today: 0, away_seconds_today: 0 };
     const enabled = Boolean(attention.enabled);
-    const monitorState = active && enabled ? (attentionAway ? 'PAGE LEFT' : 'ACTIVE DURING THIS SESSION') : (enabled ? 'READY FOR A SESSION' : 'OFF');
-    const timerHtml = active ? `<div class="panel-kicker">ROOM ${escapeHtml(active.code||'LOCAL')} / YOU'RE IN IT</div><h2>${escapeHtml(active.title||'Quiet focus time')}</h2><p>Your room is ready. Share the code, then give this block of time to one thing.</p><div class="focus-clock" id="focus-clock">${active.remainingText||`${String(active.duration).padStart(2,'0')}:00`}</div><div class="focus-pill"><i></i> ${active.completed?'SESSION COMPLETE':'FOCUS ROOM OPEN'}</div><div class="focus-setup"><button class="duration-button" data-action="copy-code">ROOM CODE: ${escapeHtml(active.code||'LOCAL')}</button></div><button class="button ${active.completed?'button-lime':'button-outline'}" data-action="${active.completed?'focus-done':'end-focus'}">${active.completed?'Back to today':'End my session early'}</button>` : `<div class="panel-kicker"></div><h2>Let's do one thing<br><em>at a time.</em></h2><p>Choose a pocket of time and give it your full attention. You can invite a friend into the same room.</p><div class="focus-clock" id="focus-clock">${String(selectedDuration).padStart(2,'0')}:00</div><div class="focus-setup">${[15,25,45,60].map(n=>`<button class="duration-button ${selectedDuration===n?'active':''}" data-duration="${n}">${n} min</button>`).join('')}</div><button class="button button-lime" data-action="start-focus">Start a focus room <span></span></button>`;
+    const timerHtml = active
+      ? `<h2>${escapeHtml(active.title||'Focus session')}</h2><div class="focus-clock" id="focus-clock">${active.remainingText||`${String(active.duration).padStart(2,'0')}:00`}</div><div class="focus-pill"><i></i> ${active.completed?'SESSION COMPLETE':'SESSION RUNNING'}</div><button class="button button-outline" data-action="${active.completed?'focus-done':'end-focus'}">${active.completed?'Back to today':'End session'}</button>`
+      : `<h2>Focus timer</h2><div class="focus-clock" id="focus-clock">${String(selectedDuration).padStart(2,'0')}:00</div><div class="focus-setup">${[15,25,45,60].map(n=>`<button class="duration-button ${selectedDuration===n?'active':''}" data-duration="${n}">${n} min</button>`).join('')}</div><button class="button button-lime" data-action="start-focus">Start focus</button>`;
     const attentionModule = `<section class="attention-module" aria-labelledby="attention-title">
-      <div class="attention-module-head"><div><div class="section-kicker"></div><h3 id="attention-title">Focus monitor</h3></div><span class="attention-state ${enabled?'is-enabled':''}"><i></i>${monitorState}</span></div>
-      <p>When enabled, it counts when this Better Hours page loses focus and when you return during a focus session. It does <strong>not</strong> read other tab names, URLs, apps, windows, messages or screen contents.</p>
-      <div class="attention-metrics"><div><strong>${Number(attention.switches_today)||0}</strong><span>returns today</span></div><div><strong>${durationText(attention.away_seconds_today)}</strong><span>time away today</span></div></div>
-      <div class="attention-actions"><button class="attention-toggle ${enabled?'is-enabled':''}" type="button" data-action="toggle-attention" aria-pressed="${enabled}"><span class="attention-switch"><i></i></span>${enabled?'Turn monitor off':'Turn monitor on'}</button><button class="attention-clear" type="button" data-action="clear-attention">Clear history</button></div>
-      <div class="attention-footnote">Off by default  ·  only runs during an active focus session  ·  never shared with your squad</div>
+      <div class="attention-module-head"><h3 id="attention-title">Focus monitor</h3><span class="attention-state ${enabled?'is-enabled':''}">${enabled?'ON':'OFF'}</span></div>
+      <p>Counts when this page loses focus during a session. It cannot see other apps or tabs.</p>
+      <div class="attention-metrics"><div><strong>${enabled?(Number(attention.switches_today)||0):'Off'}</strong><span>Returns</span></div><div><strong>${enabled?durationText(attention.away_seconds_today):'Off'}</strong><span>Time away</span></div></div>
+      <div class="attention-actions"><button class="attention-toggle ${enabled?'is-enabled':''}" type="button" data-action="toggle-attention" aria-pressed="${enabled}">${enabled?'Turn off':'Turn on'}</button><button class="attention-clear" type="button" data-action="clear-attention">Clear totals</button></div>
     </section>`;
-    $('#view-focus').innerHTML = `<div class="page-intro v3-page-intro"><div><div class="section-kicker"></div><h1>Focus room</h1><p></p></div></div><div class="focus-layout v3-focus-layout"><section class="focus-main-card v3-focus-main-card">${timerHtml}</section><aside class="focus-side-card v3-focus-side-card"><div class="section-kicker"></div><h3>Join a room</h3><p> </p><ol><li>Choose 15, 25, 45 or 60 minutes.</li><li>Start a room and share its invite code.</li><li>Stay with one task as best you can.</li><li>Finish, reset, and take the win.</li></ol><div class="section-kicker attention-room-code-kicker"></div><form class="modal-form code-input" id="join-focus-form"><label>Enter a friend's code<input name="code" placeholder="e.g. 7A2C9F" maxlength="6" autocomplete="off" required></label><button class="button button-dark button-compact" type="submit">Join room </button></form></aside></div>${attentionModule}`;
+    $('#view-focus').innerHTML = `<div class="page-intro"><div><h1>Focus room</h1></div></div><div class="focus-layout"><section class="focus-main-card">${timerHtml}</section><aside class="focus-side-card"><h3>Join a room</h3><form class="modal-form code-input" id="join-focus-form"><label>Room code<input name="code" placeholder="6-character code" maxlength="6" autocomplete="off" required></label><button class="button button-dark button-compact" type="submit">Join room</button></form></aside></div>${attentionModule}`;
     updateAttentionIndicator();
     if (active && !active.completed) startCountdown(active);
   }
+
   function renderTasks() {
     const tasks = state.tasks || [];
     const pending = tasks.filter(task => !task.done);
@@ -344,8 +345,8 @@
   }
   function updateGuestSquad(name,code){state.squads.unshift({name,code,members:1,is_owner:true});saveGuest();}
   function showLogModal(){modal({title:'Log screen time',description:'Manual check-in',content:`<form class="modal-form" id="log-form"><label>Category<select name="category"><option>Social</option><option>Video</option><option>Gaming</option><option>Browsing</option><option>Other</option></select></label><label>How many minutes?<input type="number" name="minutes" min="1" max="600" placeholder="e.g. 25" required></label><label>Optional note<input name="note" maxlength="80" placeholder="Optional note"></label><button class="button button-dark button-full" type="submit">Save check-in </button></form>`});}
-  function showTaskModal(){modal({title:'Add a task',kicker:'ONE SMALL NEXT STEP',description:'',content:`<form class="modal-form" id="task-form"><label>Task name<input name="title" maxlength="120" placeholder="What would you like to do?" required></label><button class="button button-dark button-full" type="submit">Add task </button></form>`});}
-  function showBudgetModal(){modal({title:'Daily goal',kicker:'',description:'Set minutes per day, or 0 to leave it unset.',content:`<form class="modal-form" id="budget-form"><label>Daily goal (minutes)<input type="number" name="budget" min="0" max="1440" step="1" placeholder="e.g. 120" value="${state.user.daily_budget||''}" required></label><small class="form-hint">0 means no daily goal. This is a guide, not a grade.</small><button class="button button-dark button-full" type="submit">Save my goal </button></form>`});}
+  function showTaskModal(){modal({title:'Add a task',kicker:'',description:'',content:`<form class="modal-form" id="task-form"><label>Task name<input name="title" maxlength="120" placeholder="What would you like to do?" required></label><button class="button button-dark button-full" type="submit">Add task </button></form>`});}
+  function showBudgetModal(){modal({title:'Daily goal',kicker:'',description:'Set minutes per day, or 0 to leave it unset.',content:`<form class="modal-form" id="budget-form"><label>Daily goal (minutes)<input type="number" name="budget" min="0" max="1440" step="1" placeholder="e.g. 120" value="${state.user.daily_budget||''}" required></label><small class="form-hint">0 = no daily goal.</small><button class="button button-dark button-full" type="submit">Save my goal </button></form>`});}
   function showSquadModal(join=false){modal({title:join?'Join a squad':'Create a squad',kicker:'',description:'',content:join?`<form class="modal-form" id="join-squad-form"><label>Squad invite code<input name="code" placeholder="e.g. SIDE42" maxlength="6" required></label><button class="button button-dark button-full" type="submit">Join squad </button></form>`:`<form class="modal-form" id="create-squad-form"><label>Squad name<input name="name" placeholder="The Side Quest" maxlength="36" required></label><button class="button button-dark button-full" type="submit">Create squad </button></form>`});}
   function startCountdown(room) {
     clearInterval(timerInterval);
@@ -361,7 +362,7 @@
         markAttentionPresent();
         await flushAttention();
         if (!isDemo) {
-          api('/api/focus/complete', { code: room.code }).then(() => toast('You did it. Take a second to enjoy that.')).catch(e => toast(e.message));
+          api('/api/focus/complete', { code: room.code }).then(() => toast('Focus session complete.')).catch(e => toast(e.message));
         } else {
           state.weekly_focus += room.duration;
           saveGuest();
@@ -443,7 +444,7 @@
         closeModal();await refresh();toast('Check-in saved. Thanks for being honest with yourself.');
       }else if(form.id==='budget-form'){
         const budget=Number(data.budget);if(!Number.isInteger(budget)||budget<0||budget>1440)throw new Error('Choose 0 for no goal, or a daily goal from 1 to 1,440 minutes.');
-        if(isDemo){state.user.daily_budget=budget;state.today.remaining=Math.max(0,budget-state.today.used);if(state.leaderboard[0])state.leaderboard[0].budget=budget;saveGuest();}else await api('/api/budget',{budget});closeModal();await refresh();toast('Your plan has been updated.');
+        if(isDemo){state.user.daily_budget=budget;state.today.remaining=Math.max(0,budget-state.today.used);if(state.leaderboard[0])state.leaderboard[0].budget=budget;saveGuest();}else await api('/api/budget',{budget});closeModal();await refresh();toast('Goal saved.');
       }else if(form.id==='task-form'){
         const title=data.title.trim();if(!title)throw new Error('Add a task name first.');
         if(isDemo){const id=Date.now();state.tasks.unshift({id,title,done:false});saveGuest();}else await api('/api/tasks/create',{title});
