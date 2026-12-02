@@ -4,11 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#ffffff">
-  <meta name="description" content="Log screen time, set a daily goal and focus with friends.">
-  <title>Better Hours — Use your time on purpose.</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <meta name="description" content="Log screen time, use a focus timer, and work alongside friends.">
+  <title>Better Hours | Log time. Focus together.</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='refresh.css') }}">
   <script defer src="{{ url_for('static', filename='analytics.js') }}"></script>
@@ -27,7 +24,7 @@
       </div>
       <div class="landing-actions">
         <a class="landing-login" href="{{ url_for('login') }}">Log in</a>
-        <a class="landing-cta landing-cta-small" href="{{ url_for('start') }}">Get started <span aria-hidden="true">↗</span></a>
+        <a class="landing-cta landing-cta-small" href="{{ url_for('start') }}">Get started</a>
       </div>
       <button class="landing-burger" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="landing-menu">
         <span></span><span></span>
@@ -38,61 +35,48 @@
       <section class="landing-hero" id="top">
         <div class="landing-hero-inner">
           <div class="landing-hero-copy">
-            <div class="landing-badge"><span class="live-dot"></span> BETTER HOURS / YOUR TIME</div>
-            <h1>Use your time.<br><em>On purpose.</em></h1>
-            <p class="landing-lede">Log your screen time. Focus with friends.</p>
+            <h1>Log your screen time.<br>Focus with friends.</h1>
+            <p class="landing-lede">Manual check-ins, a focus timer, and private squads.</p>
             <div class="landing-hero-actions">
-              <a class="landing-cta" href="{{ url_for('start') }}">Get started <span aria-hidden="true">↗</span></a>
-              <a class="landing-secondary" href="#features">See what’s inside <span aria-hidden="true">↓</span></a>
+              <a class="landing-cta" href="{{ url_for('start') }}">Get started</a>
+              <a class="landing-secondary" href="#features">See features</a>
             </div>
           </div>
 
-          <div class="landing-product-preview" aria-label="Preview of the Better Hours focus room">
-            <div class="preview-window-bar">
-              <span class="preview-brand"><i></i> betterhours</span>
-              <span class="preview-window-label">YOUR SPACE</span>
-              <span class="preview-window-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-            </div>
+          <div class="landing-product-preview" aria-label="Focus timer preview">
             <div class="preview-window-body">
-              <div class="preview-overline"><span>FOCUS ROOM</span><span class="preview-ready"><i></i> READY</span></div>
+              <div class="preview-overline"><span>Focus room</span><span class="preview-ready">Ready</span></div>
               <div class="preview-timer">00:00</div>
-              <div class="preview-caption">Start when you’re ready.</div>
-              <a class="preview-start" href="{{ url_for('start') }}">Open your space <span>↗</span></a>
+              <div class="preview-caption">Choose a length and start when you want.</div>
+              <a class="preview-start" href="{{ url_for('start') }}">Open focus room</a>
             </div>
             <div class="preview-squad-row" id="squads">
-              <div><small>SQUADS</small><b>Bring your people.</b></div>
+              <div><small>Squads</small><b>Invite your friends.</b></div>
               <div class="preview-squad-dots" aria-hidden="true"><i></i><i></i><i></i><span>+</span></div>
             </div>
           </div>
         </div>
-        <div class="landing-hero-foot"><span>MANUAL CHECK-INS</span><span>NO AUTOMATIC TRACKING</span></div>
       </section>
 
       <section class="landing-section landing-how" id="features">
         <div class="landing-section-head">
-          <div>
-            <div class="landing-section-kicker">THE BASICS</div>
-            <h2>Small tools.<br><em>Better hours.</em></h2>
-          </div>
+          <h2>What you can do</h2>
         </div>
         <div class="landing-feature-grid">
           <article class="landing-feature feature-one">
-            <span class="feature-index">01</span>
             <div class="feature-symbol feature-clock" aria-hidden="true">◷</div>
-            <h3>Log your time</h3>
-            <p>Quick check-ins. You stay in control.</p>
+            <h3>Log time</h3>
+            <p>Add minutes by category. Nothing is tracked automatically.</p>
           </article>
           <article class="landing-feature feature-two">
-            <span class="feature-index">02</span>
             <div class="feature-symbol feature-people" aria-hidden="true"><i></i><i></i><i></i></div>
             <h3>Focus together</h3>
-            <p>Open a room. Invite a friend.</p>
+            <p>Start a room and share the code with a friend.</p>
           </article>
           <article class="landing-feature feature-three">
-            <span class="feature-index">03</span>
             <div class="feature-symbol feature-dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-            <h3>Make a squad</h3>
-            <p>Keep each other company.</p>
+            <h3>Create a squad</h3>
+            <p>Make a private group and invite people to join.</p>
           </article>
         </div>
       </section>
@@ -103,8 +87,8 @@
         <span class="landing-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
         <span>better<span>hours</span></span>
       </a>
-      <span>Made for real life.</span>
-      <a href="{{ url_for('start') }}">Get started ↗</a>
+      <span>Manual logs. Focus with friends.</span>
+      <a href="{{ url_for('start') }}">Get started</a>
     </footer>
   </div>
 </body>
