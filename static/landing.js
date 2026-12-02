@@ -30,7 +30,7 @@
   if (!reduced && 'IntersectionObserver' in window) {
     targets.forEach((element, index) => {
       element.classList.add('bh-reveal-ready');
-      element.style.setProperty('--bh-reveal-delay', \`\${Math.min(index * 55, 220)}ms\`);
+      element.style.setProperty('--bh-reveal-delay', `${Math.min(index * 55, 220)}ms`);
     });
     const observer = new IntersectionObserver((entries, instance) => {
       entries.forEach(entry => {
