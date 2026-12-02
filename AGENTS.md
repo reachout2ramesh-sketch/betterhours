@@ -1,59 +1,69 @@
-# Better Hours — AI design and engineering guide
+# Better Hours: project instructions
 
-This file is the project's local design brief for future AI coding agents. Treat it as a quality bar, not a request to install every library listed below.
+This file is the working guide for future coding agents. The current design and copy source of truth is [QUALITY.md](QUALITY.md). Do not revive earlier visual directions that conflict with it.
 
-## Product principles
+## Product
 
-- The product is about making room for life, not shaming people about screen time.
-- Personal goals belong to the user. No guilt-based streaks, public humiliation or punitive language.
-- Squad features are encouragement, not surveillance. Do not expose another person's private logs or focus-page monitor data.
-- Be honest about measurement boundaries: manual logs are manual; browser page-presence is not device-wide tracking.
-- Keep the interface calm, quick, responsive and understandable on mobile.
+Better Hours lets people:
+- Log screen time manually.
+- Set an optional daily limit.
+- Start a personal focus timer or join a friend's room.
+- Create or join private squads.
 
-## Visual direction
+The main audience is everyday people, including students and friend groups. Keep the app understandable without a long explanation.
 
-- Use a deliberate art direction before coding: define the page's one main message, one visual anchor, typography roles, spacing rhythm, surfaces and interaction states.
-- The current workspace is monochrome: near-black, white and neutral greys only. Use a restrained black/white dot texture as the signature motif. Do not reintroduce green, lime, purple, peach or other colour accents.
-- Use the existing font roles: Manrope / DM Sans for interface and Instrument Serif sparingly for editorial emphasis. Avoid adding fonts without a clear typographic role.
-- Prefer strong hierarchy, generous whitespace, clear alignment and restrained borders over piles of cards, gradients or glass effects. Use dots sparingly on light and dark surfaces.
-- Motion should clarify state or create a single memorable accent. Avoid constant movement and respect `prefers-reduced-motion`.
-- Build responsive layouts from the smallest viewport upward. Check 360px mobile, 768px tablet and a desktop width around 1440px.
-- Use semantic HTML, visible focus states, useful labels, keyboard operation and sufficient contrast.
+## Current design direction
 
-## Design references and what to borrow
+- Palette: black, white and neutral greys.
+- Typography: native system sans-serif. Do not download Google Fonts or reintroduce Manrope, DM Sans, Outfit or Instrument Serif.
+- Signature detail: a restrained dot motif. Use it in a few deliberate places only. Avoid dot grids behind every panel, repeated status dots and fake browser chrome.
+- Build hierarchy with alignment, space, type weight and contrast. Use cards only where they represent a separate action or piece of information.
+- Keep the landing page short and show the product itself.
+- Keep Focus room and Squads easy to find.
+- Motion should clarify a state or help orientation. Avoid constant floating, pulsing, autoplay carousels and endless animation loops. Respect `prefers-reduced-motion`.
+- Do not swap one generic design recipe for another. Do not add gradients, glows, glass effects or stock template sections without a product reason.
 
-These repositories informed the V3 workflow. They are references for principles and implementation patterns, not permission to copy logos, media, prompts, brand identity or proprietary assets.
+## Copy
 
-- MotionSites skill: https://github.com/Motionsites-AI/claude-skill — start from a single coherent reference and give the page one signature visual moment.
-- Taste Skill: https://github.com/leonxlnx/taste-skill — establish art direction and avoid generic AI-generated layouts.
-- UI UX Pro Max: https://github.com/nextlevelbuilder/ui-ux-pro-max-skill — make deliberate design-system choices for style, colour and typography.
-- Impeccable: https://github.com/pbakaus/impeccable — critique hierarchy, rhythm, copy and polish instead of stopping at first render.
-- Anthropic frontend-design skill: https://github.com/anthropics/skills — design with a point of view and avoid template-like output.
-- Vercel Agent Skills: https://github.com/vercel-labs/agent-skills — keep implementation performant and accessible.
-- Magic UI: https://github.com/magicuidesign/magicui — reference for purposeful motion and hero-section treatments.
-- Motion Primitives: https://github.com/ibelick/motion-primitives — reference for restrained interaction details.
-- shadcn/ui: https://github.com/shadcn-ui/ui — reference for composable, accessible component APIs.
-- Motion for React: https://github.com/motiondivision/motion — reference for purposeful animation principles.
+- Read [QUALITY.md](QUALITY.md) before changing user-facing copy.
+- Prefer short, specific labels: "Log time", "Add task", "Create squad", "Start focus".
+- Use sentence case.
+- Remove subtitles that repeat headings, and paragraphs that explain visible controls.
+- Avoid generic motivational slogans, corporate buzzwords, fake urgency and filler.
+- Do not add exclamation marks or emoji to ordinary interface copy.
+- Do not use em dashes as the default sentence connector. Prefer a period or comma when it reads naturally.
+- Never invent proof, testimonials, customer logos, user counts or performance claims.
+- Error messages must say what failed and what the user can do next. Do not invent a cause.
+- Keep empty states short and useful.
 
-The current app is Flask + server-rendered HTML + vanilla JavaScript/CSS. Do not add React-only component packages just to imitate these references. Translate the principles into the existing stack unless a deliberate architecture proposal is approved.
+## Review skills in this repository
 
-## Build and review workflow
+Before making interface changes, use the relevant project-local guidance:
 
-1. Read `PRODUCT.md`, `DESIGN.md`, `WRITING_GUIDE.md` and `PRIVACY.md` before changing product behaviour.
-2. Inspect the current templates, styles, routes and browser state before replacing anything.
-3. Decide on an explicit visual direction and page hierarchy before adding markup.
-4. Reuse existing API and UI patterns where possible; keep changes small and coherent.
-5. Test desktop and mobile. Inspect screenshots at actual viewport sizes when browser tooling is available; do not claim visual QA if it was not performed.
-6. Check all interactive states: loading, empty, error, success, active, disabled and keyboard focus.
-7. Run the Python tests and JavaScript syntax checks. Fix errors before declaring completion.
-8. Add a reduced-motion path for every non-essential animation.
-9. Never add analytics, tracking or data sharing without clear disclosure and explicit consent.
+- `.agents/skills/no-slop-design/SKILL.md` for copy and visual pattern review. Read the relevant references and run `scripts/quality/no-slop-audit.py`.
+- `.agents/skills/ux-writing/SKILL.md` for buttons, fields, empty states, errors, confirmations and toast messages.
+- `.agents/skills/design-slop/SKILL.md` for page hierarchy, mobile behavior, interaction states, accessibility and maintainability.
 
-## Focus-monitor guardrails
+These are review aids, not AI-authorship detectors. Treat scanner findings as evidence to inspect, not as automatic instructions. Product rules in [QUALITY.md](QUALITY.md) take priority over general heuristics.
 
-- Default to disabled. Require an explicit user action.
+## Implementation and accessibility
+
+- The current app is Flask, server-rendered HTML, vanilla JavaScript and CSS.
+- Do not add React-only packages or runtime dependencies just to imitate a design reference.
+- Every visible button and link must perform its stated action.
+- Keep focus indicators visible. Use semantic elements and accessible names.
+- Check keyboard interaction and reduced motion.
+- Check 360px and 390px mobile, 768px tablet and 1280px desktop.
+- Check empty, loading, error, success, disabled and long-content states.
+- Inspect the templates, CSS, routes and existing data behavior before replacing anything.
+- Run the JavaScript syntax checks and Python tests after changes. The source scanner runs in CI as a non-blocking review.
+
+## Privacy and focus monitor
+
+- New accounts start with the focus monitor off.
+- Require an explicit action before enabling it.
 - Track only page blur/visibility and return events during an active focus session.
-- Save only aggregate count and away-time seconds; do not store individual timestamps or destination details.
-- Never read or attempt to infer another app's name, browser tab title, URL, window title, screen contents or keystrokes.
-- Keep the live status indicator visible during operation and provide off / clear controls.
-- Do not count monitor events toward squad score or publish them to other users.
+- Store aggregate counts and away-time seconds only.
+- Never read or infer another app's name, browser tab title, URL, window title, screen contents or keystrokes.
+- Never publish monitoring data to squads or count it toward squad scores.
+- Keep controls to turn it off and clear totals.
