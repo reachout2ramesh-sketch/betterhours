@@ -12,6 +12,7 @@
     return data;
   };
   let focusRoom = null, timerId = null, soundContext = null, soundMaster = null;
+  let cachedOverview = {attention:{enabled:false,switches_today:0,away_seconds_today:0},active_room:null};
   let soundNodes = [], soundLoop = null, activeSound = "", soundPlaying = false, volume = 0.32;
   let tourIndex = 0, focusRenderSeq = 0;
   const tourSlides = [
@@ -122,13 +123,11 @@
       return r ? {code:r.code,title:r.title,duration:Number(r.duration_minutes),startedAt:Number(r.started_at),completed:false} : null;
     } catch { return null; }
   }
-  async function renderFocus() {
+  function renderFocus() {
     const seq=++focusRenderSeq;
     const panel=$("#view-focus"); if(!panel || !panel.classList.contains("active"))return;
-    let overview={attention:{enabled:false,switches_today:0,away_seconds_today:0}};
+    let overview=cachedOverview;
     if(demo){try{overview=JSON.parse(localStorage.getItem("bh-demo-state")||"{}")||overview;}catch(e){}}
-    else {try{overview=await api("/api/overview");}catch(e){}}
-    if(seq!==focusRenderSeq || !panel.classList.contains("active"))return;
     const remote=overview.active_room;
     const active=focusRoom || (remote?{code:remote.code,title:remote.title,duration:Number(remote.duration_minutes),startedAt:Number(remote.started_at),completed:false}:null);
     if(active && !focusRoom)focusRoom=active;
@@ -238,7 +237,7 @@
     try {
       const current=demo
         ? (()=>{try{return JSON.parse(localStorage.getItem("bh-demo-state")||"{}").attention||{};}catch{return {};}})()
-        : ((await api("/api/overview")).attention||{});
+        : (cachedOverview.attention||{});
       if(action==="toggle"){
         const enabled=!Boolean(current.enabled);
         if(demo){
@@ -246,6 +245,7 @@
           state.attention={enabled,switches_today:Number(current.switches_today)||0,away_seconds_today:Number(current.away_seconds_today)||0};
           localStorage.setItem("bh-demo-state",JSON.stringify(state));
         } else await api("/api/attention/settings",{enabled});
+        cachedOverview.attention={...current,enabled};
         window.BH_SYNC_ATTENTION?.(enabled);
       } else if(action==="clear"){
         if(!window.confirm("Clear your focus monitor totals?"))return;
@@ -254,6 +254,7 @@
           state.attention={...current,switches_today:0,away_seconds_today:0};
           localStorage.setItem("bh-demo-state",JSON.stringify(state));
         } else await api("/api/attention/clear",{});
+        cachedOverview.attention={...current,switches_today:0,away_seconds_today:0};
       }
       await renderFocus();
     } catch(e) { toast(e.message); }
@@ -271,8 +272,10 @@
     injectQuickTour();
     try {
       const data=await api("/api/overview");
+      cachedOverview=data;
       if(!data.user?.tutorial_completed){await new Promise(resolve=>setTimeout(resolve,260));showTour();}
       if(data.active_room)focusRoom={code:data.active_room.code,title:data.active_room.title,duration:Number(data.active_room.duration_minutes),startedAt:Number(data.active_room.started_at),completed:false};
+      if($("#view-focus")?.classList.contains("active"))renderFocus();
     } catch(e) {}
   }
   window.addEventListener("resize",()=>{if($("#bh-tour")&&!$("#bh-tour").hidden)positionTour();});
