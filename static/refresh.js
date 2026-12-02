@@ -16,14 +16,14 @@
   let soundNodes = [], soundLoop = null, activeSound = "", soundPlaying = false, volume = 0.32;
   let tourIndex = 0, focusRenderSeq = 0;
   const tourSlides = [
-    {view:"overview",selector:'.side-link[data-view="overview"]',kicker:"01 / TODAY",title:"Start here.",body:"Your workspace is empty until you add something. Nothing is pre-filled.",note:"Nothing to set up first."},
-    {view:"overview",selector:".v3-hero-panel",kicker:"02 / DAILY LIMIT",title:"Set a daily limit.",body:"Choose a target, or leave it unset. You can change it later.",note:"No goal is required."},
-    {view:"tasks",selector:'.side-link[data-view="tasks"]',kicker:"03 / TASKS",title:"Keep a task list.",body:"Add the things you want to remember. Cross them off when they’re done.",note:"Add one, or none."},
-    {view:"focus",selector:".bh-focus-card",kicker:"04 / FOCUS ROOM",title:"Start a focus session.",body:"Set the length and an optional task. The timer starts only when you press Start.",note:"You choose the duration."},
-    {view:"focus",selector:".bh-sound-card",kicker:"05 / SOUND",title:"Add background sound.",body:"Choose a sound when it helps. Playback is always manual.",note:"Nothing starts by itself."},
-    {view:"focus",selector:".bh-monitor-card",kicker:"06 / PRIVACY",title:"The focus monitor is optional.",body:"It records when this page loses focus during a session. It cannot see other apps or tabs.",note:"Off until you turn it on."},
-    {view:"squads",selector:'.side-link[data-view="squads"]',kicker:"07 / SQUADS",title:"Work with friends.",body:"Create a squad or join one using an invite code.",note:"No one is added automatically."},
-    {view:"progress",selector:'.side-link[data-view="progress"]',kicker:"08 / PROGRESS",title:"Your activity appears here.",body:"Progress is based on your own check-ins and completed focus sessions.",note:"No sample stats."}
+    {view:"overview",selector:'.side-link[data-view="overview"]',title:"Start here.",body:"Your workspace is empty until you add something. Nothing is pre-filled."},
+    {view:"overview",selector:".v3-hero-panel",title:"Set a daily limit.",body:"Choose a target, or leave it unset. You can change it later."},
+    {view:"tasks",selector:'.side-link[data-view="tasks"]',title:"Keep a task list.",body:"Add the things you want to remember. Cross them off when they're done."},
+    {view:"focus",selector:".bh-focus-card",title:"Start a focus session.",body:"Set the length and an optional task. The timer starts only when you press Start."},
+    {view:"focus",selector:".bh-sound-card",title:"Add background sound.",body:"Choose a sound when it helps. Playback is always manual."},
+    {view:"focus",selector:".bh-monitor-card",title:"The focus monitor is optional.",body:"It records when this page loses focus during a session. It cannot see other apps or tabs."},
+    {view:"squads",selector:'.side-link[data-view="squads"]',title:"Work with friends.",body:"Create a squad or join one using an invite code."},
+    {view:"progress",selector:'.side-link[data-view="progress"]',title:"Your activity appears here.",body:"Progress is based on your own check-ins and completed focus sessions."}
   ];
   function ensureTour() {
     if ($("#bh-tour")) return;
@@ -39,7 +39,7 @@
   function renderTour() {
     const slide=tourSlides[tourIndex], body=$("#bh-tour-content");
     if(!body)return;
-    body.innerHTML='<div class="bh-tour-kicker">'+slide.kicker+'</div><h2 id="bh-tour-title">'+slide.title+'</h2><p>'+slide.body+'</p><div class="bh-tour-visual">'+slide.note+'</div><div class="bh-tour-progress">'+tourSlides.map((_,i)=>'<i class="'+(i<=tourIndex?'done':'')+'"></i>').join("")+'</div>';
+    body.innerHTML='<h2 id="bh-tour-title">'+slide.title+'</h2><p>'+slide.body+'</p><div class="bh-tour-progress">'+tourSlides.map((_,i)=>'<i class="'+(i<=tourIndex?'done':'')+'"></i>').join("")+'</div>';
     $("#bh-tour-count").textContent=(tourIndex+1)+" of "+tourSlides.length;
     $("#bh-tour-back").disabled=tourIndex===0;
     $("#bh-tour-next").textContent=tourIndex===tourSlides.length-1?"Finish":"Next";
@@ -93,12 +93,12 @@
     const awayText=(seconds)=>{const total=Math.max(0,Number(seconds)||0),mins=Math.floor(total/60),rest=total%60;return mins?(`${mins}m ${rest}s`):(`${rest}s`);};
     const monitorMarkup=`<section class="bh-monitor-card">
       <div class="bh-monitor-copy">
-        <div class="bh-focus-kicker">PRIVACY</div>
+        
         <h3>Focus monitor</h3>
         <p>Tracks when this page loses focus during a session. It cannot see other apps or tabs.</p>
         <div class="bh-monitor-totals">
-          <span><b>${enabled?(Number(attention.switches_today)||0):"—"}</b> returns</span>
-          <span><b>${enabled?awayText(attention.away_seconds_today):"—"}</b> away</span>
+          <span><b>${enabled?(Number(attention.switches_today)||0):"Off"}</b> returns</span>
+          <span><b>${enabled?awayText(attention.away_seconds_today):"Off"}</b> away</span>
         </div>
         <div class="bh-monitor-actions">
           <button type="button" data-bh-monitor="toggle">${enabled?'Turn off':'Turn on'}</button>
@@ -110,10 +110,10 @@
     </section>`;
     const clock=active ? timeText(Math.max(0,active.startedAt+active.duration*60-Date.now()/1000)) : "00:00";
     const timer=active
-      ? '<div class="bh-focus-kicker">SESSION IN PROGRESS</div><h2>'+escapeHtml(active.title||"Focus session")+'</h2><div class="bh-focus-clock" id="bh-focus-clock" aria-live="off">'+clock+'</div><button class="bh-focus-secondary" id="bh-focus-end" type="button">End session</button>'
-      : '<div class="bh-focus-kicker">TIMER</div><h2>Ready when you are.</h2><div class="bh-focus-clock" id="bh-focus-clock">00:00</div><div class="bh-focus-fields"><label>Minutes<input id="bh-focus-minutes" type="number" min="1" max="600" step="1" inputmode="numeric" placeholder="25"></label><label>Task <span>(optional)</span><input id="bh-focus-title" type="text" maxlength="48" placeholder="e.g. Science notes"></label></div><button class="bh-focus-primary" id="bh-focus-start" type="button">Start focus</button>';
-    const sounds=[["white","〰","White noise"],["pink","≈","Pink noise"],["brown","◒","Brown noise"],["rain","☂","Rain"],["lofi","♫","Lo-fi"]];
-    return '<div class="bh-focus-refresh"><div class="bh-focus-heading"><div><div class="bh-focus-kicker">BETTER HOURS</div><h1>Focus room</h1></div></div><div class="bh-focus-grid"><section class="bh-focus-card">'+timer+'</section><aside class="bh-focus-aside"><div class="bh-focus-kicker">WITH FRIENDS</div><h3>Join a room</h3><form id="bh-focus-join"><label>Room code<input name="code" maxlength="6" placeholder="6-character code" autocomplete="off" required></label><button type="submit">Join room</button></form></aside></div><section class="bh-sound-card"><div class="bh-sound-heading"><div><div class="bh-focus-kicker">SOUND</div><h3>Background sound</h3></div><span class="bh-sound-status" id="bh-sound-status">READY</span></div><div class="bh-sound-grid">'+sounds.map(s=>'<button type="button" class="bh-sound-choice '+(activeSound===s[0]&&soundPlaying?'active':'')+'" data-bh-sound="'+s[0]+'"><span class="bh-sound-icon">'+s[1]+'</span><span><b>'+s[2]+'</b></span><i>'+(activeSound===s[0]&&soundPlaying?'Playing':'Play')+'</i></button>').join("")+'</div><div class="bh-sound-controls"><label>Volume <input id="bh-sound-volume" type="range" min="0" max="100" value="'+Math.round(volume*100)+'"></label><span id="bh-sound-now">Nothing playing</span><button id="bh-sound-toggle" type="button" '+(activeSound?'':'disabled')+'>'+(soundPlaying?'Pause':'Resume')+'</button><button id="bh-sound-stop" type="button" '+(activeSound?'':'disabled')+'>Stop</button></div></section>'+monitorMarkup+'</div>';
+      ? '<h2>'+escapeHtml(active.title||"Focus session")+'</h2><div class="bh-focus-clock" id="bh-focus-clock" aria-live="off">'+clock+'</div><button class="bh-focus-secondary" id="bh-focus-end" type="button">End session</button>'
+      : '<h2>Focus timer</h2><div class="bh-focus-clock" id="bh-focus-clock">00:00</div><div class="bh-focus-fields"><label>Minutes<input id="bh-focus-minutes" type="number" min="1" max="600" step="1" inputmode="numeric" placeholder="25"></label><label>Task <span>(optional)</span><input id="bh-focus-title" type="text" maxlength="48" placeholder="e.g. Science notes"></label></div><button class="bh-focus-primary" id="bh-focus-start" type="button">Start focus</button>';
+    const sounds=[["white","White noise"],["pink","Pink noise"],["brown","Brown noise"],["rain","Rain"],["lofi","Lo-fi"]];
+    return '<div class="bh-focus-refresh"><div class="bh-focus-heading"><div><h1>Focus room</h1></div></div><div class="bh-focus-grid"><section class="bh-focus-card">'+timer+'</section><aside class="bh-focus-aside"><h3>Join a room</h3><form id="bh-focus-join"><label>Room code<input name="code" maxlength="6" placeholder="6-character code" autocomplete="off" required></label><button type="submit">Join room</button></form></aside></div><section class="bh-sound-card"><div class="bh-sound-heading"><div><h3>Sound</h3></div><span class="bh-sound-status" id="bh-sound-status">READY</span></div><div class="bh-sound-grid">'+sounds.map(s=>'<button type="button" class="bh-sound-choice '+(activeSound===s[0]&&soundPlaying?'active':'')+'" data-bh-sound="'+s[0]+'"><span class="bh-sound-label"><b>'+s[1]+'</b></span><i>'+(activeSound===s[0]&&soundPlaying?'Playing':'Play')+'</i></button>').join("")+'</div><div class="bh-sound-controls"><label>Volume <input id="bh-sound-volume" type="range" min="0" max="100" value="'+Math.round(volume*100)+'"></label><span id="bh-sound-now">Nothing playing</span><button id="bh-sound-toggle" type="button" '+(activeSound?'':'disabled')+'>'+(soundPlaying?'Pause':'Resume')+'</button><button id="bh-sound-stop" type="button" '+(activeSound?'':'disabled')+'>Stop</button></div></section>'+monitorMarkup+'</div>';
   }
   async function fetchActiveRoom() {
     if(demo)return null;
@@ -150,7 +150,7 @@
     if(!focusRoom)return;
     const room=focusRoom; focusRoom=null;
     if(!demo){try{await api("/api/focus/complete",{code:room.code});}catch(e){toast(e.message);}}
-    renderFocus(); toast("Session complete. Nice work—take a moment before the next thing.");
+    renderFocus(); toast("Session complete.");
   }
   async function startFocus() {
     const mins=Number($("#bh-focus-minutes")?.value), title=($("#bh-focus-title")?.value||"").trim().slice(0,48)||"Focus session";
@@ -159,14 +159,14 @@
       let data={code:"LOCAL",started_at:Date.now()/1000,duration:mins,title};
       if(!demo)data=await api("/api/focus/start",{duration:mins,title});
       focusRoom={code:data.code,title:data.title||title,duration:Number(data.duration||mins),startedAt:Number(data.started_at||Date.now()/1000),completed:false};
-      renderFocus(); toast("Your focus session is ready. You set the pace.");
+      renderFocus(); toast("Focus started.");
     } catch(e){toast(e.message);}
   }
   async function endFocus() {
     if(!focusRoom)return;
     const room=focusRoom;focusRoom=null;clearInterval(timerId);
     if(!demo){try{await api("/api/focus/leave",{code:room.code});}catch(e){toast(e.message);}}
-    renderFocus();toast("Session ended. Start again whenever you're ready.");
+    renderFocus();toast("Session ended.");
   }
   async function joinFocus(form) {
     const code=new FormData(form).get("code").trim().toUpperCase();
@@ -221,7 +221,7 @@
   function updateSoundControls(){const status=$("#bh-sound-status");if(status)status.textContent=soundPlaying?"PLAYING":(activeSound?"PAUSED":"READY");const now=$("#bh-sound-now");if(now)now.textContent=activeSound?({"white":"White noise","pink":"Pink noise","brown":"Brown noise","rain":"Rain ambience","lofi":"Original lo-fi"}[activeSound]+(soundPlaying?"":" · paused")):"Nothing playing";const toggle=$("#bh-sound-toggle");if(toggle){toggle.disabled=!activeSound;toggle.textContent=soundPlaying?"Pause":"Resume";}const stop=$("#bh-sound-stop");if(stop)stop.disabled=!activeSound;document.querySelectorAll("[data-bh-sound]").forEach(b=>{const yes=b.dataset.bhSound===activeSound&&soundPlaying;b.classList.toggle("active",yes);const i=b.querySelector("i");if(i)i.textContent=yes?"Playing":"Play";});updateSoundDock();}
   function injectQuickTour() {
     const topbar=$(".topbar-right");
-    if(topbar&&!$("#bh-tour-replay")){const b=document.createElement("button");b.id="bh-tour-replay";b.className="bh-tour-replay";b.type="button";b.textContent="Quick tour ↗";topbar.insertBefore(b,topbar.firstChild);}
+    if(topbar&&!$("#bh-tour-replay")){const b=document.createElement("button");b.id="bh-tour-replay";b.className="bh-tour-replay";b.type="button";b.textContent="Quick tour ";topbar.insertBefore(b,topbar.firstChild);}
   }
   document.addEventListener("click",async e=>{
     const t=e.target.closest("#bh-tour-replay,#bh-settings-tour,[data-tour-replay]");if(t){showTour();return;}
