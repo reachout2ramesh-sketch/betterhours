@@ -4,14 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#ffffff">
-  <meta name="description" content="A social focus space to spend less time on autopilot and more time doing things that matter, together.">
-  <title>Better Hours — Make room for more life.</title>
+  <meta name="description" content="Log screen time, set a daily goal and focus with friends.">
+  <title>Better Hours — Use your time on purpose.</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;600;700;800&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='refresh.css') }}">
-  <script defer src="{{ url_for('static', filename='analytics.js') }}"></script><script defer src="{{ url_for('static', filename='landing.js') }}"></script>
+  <script defer src="{{ url_for('static', filename='analytics.js') }}"></script>
+  <script defer src="{{ url_for('static', filename='landing.js') }}"></script>
 </head>
 <body class="marketing-body">
   <div class="landing-shell">
@@ -21,58 +22,90 @@
         <span>better<span>hours</span></span>
       </a>
       <div class="landing-links" id="landing-menu">
-        <a href="#how-it-works">How it works</a>
-        <a href="#squad">Your people</a>
-        <a href="#why">Why it matters</a>
+        <a href="#features">Features</a>
+        <a href="#squads">Squads</a>
       </div>
       <div class="landing-actions">
         <a class="landing-login" href="{{ url_for('login') }}">Log in</a>
         <a class="landing-cta landing-cta-small" href="{{ url_for('start') }}">Get started <span aria-hidden="true">↗</span></a>
       </div>
-      <button class="landing-burger" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="landing-menu"><span></span><span></span></button>
+      <button class="landing-burger" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="landing-menu">
+        <span></span><span></span>
+      </button>
     </nav>
 
     <main>
       <section class="landing-hero" id="top">
-        <div class="landing-grain" aria-hidden="true"></div>
         <div class="landing-hero-inner">
           <div class="landing-hero-copy">
-            <div class="landing-badge"><span class="live-dot"></span> SCREEN TIME, LOGGED BY YOU</div>
-            <h1>Know where your<br><em>hours go.</em></h1>
-            
+            <div class="landing-badge"><span class="live-dot"></span> BETTER HOURS / YOUR TIME</div>
+            <h1>Use your time.<br><em>On purpose.</em></h1>
+            <p class="landing-lede">Log your screen time. Focus with friends.</p>
             <div class="landing-hero-actions">
               <a class="landing-cta" href="{{ url_for('start') }}">Get started <span aria-hidden="true">↗</span></a>
-              <a class="landing-secondary" href="#how-it-works">See the features <span aria-hidden="true">↓</span></a>
+              <a class="landing-secondary" href="#features">See what’s inside <span aria-hidden="true">↓</span></a>
             </div>
-            
+          </div>
+
+          <div class="landing-product-preview" aria-label="Preview of the Better Hours focus room">
+            <div class="preview-window-bar">
+              <span class="preview-brand"><i></i> betterhours</span>
+              <span class="preview-window-label">YOUR SPACE</span>
+              <span class="preview-window-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            </div>
+            <div class="preview-window-body">
+              <div class="preview-overline"><span>FOCUS ROOM</span><span class="preview-ready"><i></i> READY</span></div>
+              <div class="preview-timer">00:00</div>
+              <div class="preview-caption">Start when you’re ready.</div>
+              <a class="preview-start" href="{{ url_for('start') }}">Open your space <span>↗</span></a>
+            </div>
+            <div class="preview-squad-row" id="squads">
+              <div><small>SQUADS</small><b>Bring your people.</b></div>
+              <div class="preview-squad-dots" aria-hidden="true"><i></i><i></i><i></i><span>+</span></div>
+            </div>
           </div>
         </div>
-
-        <section class="landing-squad-preview" id="squad" aria-label="A clean Better Hours workspace">
-          <div class="rail-label"><span>YOUR SPACE / READY WHEN YOU ARE</span><span>NO PRE-FILLED ACTIVITY</span></div>
-          <div class="clean-slate-visual"><div class="clean-slate-window" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="clean-slate-copy"><b>A clean slate.</b><small>Your goals, tasks and progress appear only when you add them.</small></div></div>
-          <div class="rail-foot"><span>NO FAKE STATS. NO STREAK PRESSURE.</span><span>YOUR TIME IS YOURS <b>↗</b></span></div>
-        </section>
-        <div class="landing-hero-bottom"><span>01 / DIGITAL BALANCE, BUILT TOGETHER</span><span>YOUR TIME IS YOURS. ↘</span></div>
+        <div class="landing-hero-foot"><span>MANUAL CHECK-INS</span><span>NO AUTOMATIC TRACKING</span></div>
       </section>
 
-      <section class="landing-strip" aria-label="The Better Hours philosophy"><div class="strip-track"><span>LOG YOUR TIME</span><b>✳</b><span>SET A LIMIT</span><b>✳</b><span>FOCUS TOGETHER</span><b>✳</b><span>LOG YOUR TIME</span><b>✳</b><span>SET A LIMIT</span><b>✳</b><span>FOCUS TOGETHER</span><b>✳</b></div></section>
-
-      <section class="landing-section landing-how" id="how-it-works">
-        <div class="landing-section-kicker">02 / WHAT YOU CAN DO</div>
-        <div class="landing-section-head"><h2>Three tools.<br><em>One clear purpose.</em></h2><p>Choose a goal that fits your day. Your friends can join in, and a missed target is just a chance to adjust the plan.</p></div>
+      <section class="landing-section landing-how" id="features">
+        <div class="landing-section-head">
+          <div>
+            <div class="landing-section-kicker">THE BASICS</div>
+            <h2>Small tools.<br><em>Better hours.</em></h2>
+          </div>
+        </div>
         <div class="landing-feature-grid">
-          <article class="landing-feature feature-one"><div class="feature-index">01 <span>YOUR LIMITS</span></div><h3>Set a daily<br><em>limit.</em></h3><p>Set a daily screen-time target. Track gaming, social feeds, videos and the apps that pull you in.</p><div class="budget-art"><div class="budget-art-top"><span>TODAY'S PLAN</span><b>NOT SET</b></div><div class="budget-art-bar"><i></i></div><div class="budget-art-bottom"><span>SET YOUR OWN GOAL</span><span>YOUR PACE</span></div></div></article>
-          <article class="landing-feature feature-two"><div class="feature-index">02 <span>YOUR PEOPLE</span></div><h3>Create a<br><em>squad.</em></h3><p>Build a private squad, set a shared challenge and celebrate the small wins together.</p><div class="squad-art"><div class="squad-art-top"><span>THE SIDE QUEST</span><b>WEEK 01 ↗</b></div><div class="squad-art-people"><span class="squad-face squad-face-1">•</span><span class="squad-face squad-face-2">•</span><span class="squad-face squad-face-3">•</span><span class="squad-face squad-face-4">•</span><span class="squad-face squad-face-5">+</span></div><div class="squad-art-bottom"><b>Better together.</b><small>YOUR PRIVATE SQUAD</small></div></div></article>
-          <article class="landing-feature feature-three"><div class="feature-index">03 <span>FOCUS BATTLES</span></div><h3>Start a<br><em>focus room.</em></h3><p>Start a focus session, invite your friends and give the next 25 minutes to something that matters.</p><div class="focus-art"><div class="focus-art-ring"><span>00:00</span><small>ONE THING AT A TIME</small></div><div class="focus-art-status"><i></i> NOT STARTED <b>↗</b></div></div></article>
+          <article class="landing-feature feature-one">
+            <span class="feature-index">01</span>
+            <div class="feature-symbol feature-clock" aria-hidden="true">◷</div>
+            <h3>Log your time</h3>
+            <p>Quick check-ins. You stay in control.</p>
+          </article>
+          <article class="landing-feature feature-two">
+            <span class="feature-index">02</span>
+            <div class="feature-symbol feature-people" aria-hidden="true"><i></i><i></i><i></i></div>
+            <h3>Focus together</h3>
+            <p>Open a room. Invite a friend.</p>
+          </article>
+          <article class="landing-feature feature-three">
+            <span class="feature-index">03</span>
+            <div class="feature-symbol feature-dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            <h3>Make a squad</h3>
+            <p>Keep each other company.</p>
+          </article>
         </div>
       </section>
-
-      <section class="landing-manifesto" id="why"><div class="manifesto-watermark" aria-hidden="true">OFFLINE</div><div class="manifesto-left"><div class="landing-section-kicker">03 / WHY BETTER HOURS</div><h2>Know where your time goes.<br><em>Choose what comes next.</em></h2></div><div class="manifesto-right"><p class="manifesto-quote">Your time is yours to manage.</p><p>A walk that runs long. A project you finally start. Dinner without checking a feed. A proper catch-up with a friend. Make a little more room for those moments.</p><a class="landing-cta" href="{{ url_for('start') }}">Get started <span aria-hidden="true">↗</span></a></div></section>
-
-      <section class="landing-closing"><div class="closing-grid" aria-hidden="true"></div><div class="landing-section-kicker">04 / START WITH A BLANK PAGE.</div><h2>Start with<br><em>Better Hours.</em></h2><p>Make your first plan in a minute. Invite your friends when you're ready.</p><a class="landing-cta landing-cta-light" href="{{ url_for('start') }}">Open Better Hours <span aria-hidden="true">↗</span></a><div class="closing-bottom"><span>BETTER HOURS / EARLY PROTOTYPE</span><span>EARLY ACCESS</span></div></section>
     </main>
-    <footer class="landing-footer"><a class="landing-brand" href="/"><span class="landing-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>better<span>hours</span></span></a><span>Anonymous usage analytics. No personal visitor profiles.</span><span>Manual logs. Optional focus monitor.</span><span>© 2026 / PROTOTYPE</span></footer>
+
+    <footer class="landing-footer">
+      <a class="landing-brand" href="/" aria-label="Better Hours home">
+        <span class="landing-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <span>better<span>hours</span></span>
+      </a>
+      <span>Made for real life.</span>
+      <a href="{{ url_for('start') }}">Get started ↗</a>
+    </footer>
   </div>
 </body>
 </html>
