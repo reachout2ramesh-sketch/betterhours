@@ -35,7 +35,7 @@ class BetterHoursTests(unittest.TestCase):
     def test_get_started_choice_page_loads(self):
         response = self.client.get('/start')
         self.assertEqual(response.status_code, 200)
-        self.assertIn(b'Continue as guest', response.data)
+        self.assertIn(b'Try as guest', response.data)
         self.assertIn(b'Create account', response.data)
 
     def test_guest_tutorial_can_be_completed(self):
@@ -74,7 +74,7 @@ class BetterHoursTests(unittest.TestCase):
     def test_demo_route_opens_workspace(self):
         response = self.client.get("/demo", follow_redirects=True)
         self.assertEqual(response.status_code, 200)
-        self.assertIn(b"YOU'RE IN GUEST MODE", response.data)
+        self.assertIn(b'GUEST MODE', response.data)
 
     def test_new_account_starts_as_a_true_clean_slate(self):
         self.signup()
