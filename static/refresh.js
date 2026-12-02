@@ -95,7 +95,7 @@
       <div class="bh-monitor-copy">
         
         <h3>Focus monitor</h3>
-        <p>Tracks when this page loses focus during a session. It cannot see other apps or tabs.</p>
+        <p>Counts when this page loses focus during a session. It cannot see other apps or tabs.</p>
         <div class="bh-monitor-totals">
           <span><b>${enabled?(Number(attention.switches_today)||0):"Off"}</b> returns</span>
           <span><b>${enabled?awayText(attention.away_seconds_today):"Off"}</b> away</span>
@@ -103,10 +103,8 @@
         <div class="bh-monitor-actions">
           <button type="button" data-bh-monitor="toggle">${enabled?'Turn off':'Turn on'}</button>
           <button type="button" class="quiet" data-bh-monitor="clear">Clear totals</button>
-          <small>${enabled?'On':'Off'}</small>
         </div>
       </div>
-      <span class="bh-monitor-indicator ${enabled?'on':''}">${enabled?'ON':'OFF'}</span>
     </section>`;
     const clock=active ? timeText(Math.max(0,active.startedAt+active.duration*60-Date.now()/1000)) : "00:00";
     const timer=active
@@ -154,7 +152,7 @@
   }
   async function startFocus() {
     const mins=Number($("#bh-focus-minutes")?.value), title=($("#bh-focus-title")?.value||"").trim().slice(0,48)||"Focus session";
-    if(!Number.isInteger(mins)||mins<1||mins>600){toast("Choose a focus length from 1 to 600 minutes.");return;}
+    if(!Number.isInteger(mins)||mins<1||mins>600){toast("Choose 1 to 600 minutes.");return;}
     try {
       let data={code:"LOCAL",started_at:Date.now()/1000,duration:mins,title};
       if(!demo)data=await api("/api/focus/start",{duration:mins,title});
