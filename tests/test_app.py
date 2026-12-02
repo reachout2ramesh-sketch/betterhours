@@ -32,6 +32,15 @@ class BetterHoursTests(unittest.TestCase):
     def test_landing_page_loads(self):
         self.assertEqual(self.client.get("/").status_code, 200)
 
+
+    def test_landing_copy_is_short_and_product_specific(self):
+        response = self.client.get('/')
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b'Log your screen time.', response.data)
+        self.assertIn(b'Focus with friends.', response.data)
+        self.assertNotIn('—'.encode(), response.data)
+        self.assertNotIn(b'Unlock your potential', response.data)
+
     def test_get_started_choice_page_loads(self):
         response = self.client.get('/start')
         self.assertEqual(response.status_code, 200)
