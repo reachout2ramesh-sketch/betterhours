@@ -3,7 +3,7 @@
   const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
   const isDemo = Boolean(window.BH_IS_DEMO);
   const csrf = $('meta[name="csrf-token"]')?.content || '';
-  const colors = ['#d4a58d', '#a9b99d', '#d3d88e', '#adb6cf', '#c8aa79'];
+  const colors = ['#d8d8d8', '#c4c4c4', '#aeaeae', '#989898', '#828282'];
   let selectedView = 'overview';
   let selectedDuration = 25;
   let activeRoom = null;
@@ -274,8 +274,8 @@
     const row = task => `<div class="task-row ${task.done?'is-done':''}"><button type="button" class="task-check" data-task-toggle="${task.id}" aria-label="${task.done?'Mark as open':'Mark as complete'}" aria-pressed="${task.done}">${task.done?'<svg aria-hidden="true" viewBox="0 0 16 16"><path d="m3 8 3 3 7-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>':''}</button><span>${escapeHtml(task.title)}</span><button type="button" class="task-delete" data-task-delete="${task.id}" aria-label="Delete task">×</button></div>`;
     $('#view-tasks').innerHTML = `<div class="page-intro"><div><h1>Tasks</h1></div><div class="page-actions"><button class="button button-ink button-compact" data-action="add-task">＋ Add task</button></div></div>
       <div class="tasks-layout">
-        <section class="content-card tasks-card"><div class="content-head"><h3>To do</h3><span class="v3-meta-label">${pending.length} OPEN</span></div>${pending.length?pending.map(row).join(''):'<div class="empty-state">No tasks yet.</div>'}</section>
-        <section class="content-card tasks-card"><div class="content-head"><h3>Done</h3><span class="v3-meta-label">${done.length} DONE</span></div>${done.length?done.map(row).join(''):'<div class="empty-state">Finished tasks show here.</div>'}</section>
+        <section class="content-card tasks-card"><div class="content-head"><h3>To do</h3><span class="small-count">${pending.length} OPEN</span></div>${pending.length?pending.map(row).join(''):'<div class="empty-state">No tasks yet.</div>'}</section>
+        <section class="content-card tasks-card"><div class="content-head"><h3>Done</h3><span class="small-count">${done.length} DONE</span></div>${done.length?done.map(row).join(''):'<div class="empty-state">Finished tasks show here.</div>'}</section>
       </div>`;
   }
 
@@ -299,7 +299,7 @@
   function renderSettings() {
     $('#view-settings').innerHTML = `<div class="page-intro"><div><h1>Settings</h1></div></div>
       <section class="content-card bh-settings-card">
-        <div class="content-head"><h3>Quick tour</h3><span class="v3-meta-label">OPTIONAL</span></div>
+        <div class="content-head"><h3>Quick tour</h3><span class="small-count">OPTIONAL</span></div>
         <button class="button button-ink button-compact" id="bh-settings-tour" type="button">Replay tour </button>
       </section>
       <section class="content-card bh-settings-card">
@@ -333,7 +333,7 @@
     setView(selectedView);
   }
   function modal({title,kicker='',description='',content=''}) {
-    $('#modal-title').textContent=title; $('#modal-kicker').textContent=kicker; $('#modal-description').textContent=description; $('#modal-content').innerHTML=content; $('#modal-backdrop').hidden=false; document.body.style.overflow='hidden';
+    $('#modal-title').textContent=title; const kickerNode=$('#modal-kicker'); if(kickerNode) kickerNode.textContent=kicker; $('#modal-description').textContent=description; $('#modal-content').innerHTML=content; $('#modal-backdrop').hidden=false; document.body.style.overflow='hidden';
     const first=$('input,select,button', $('#modal-content')); if(first) first.focus();
   }
   function closeModal(){ $('#modal-backdrop').hidden=true; document.body.style.overflow=''; }
