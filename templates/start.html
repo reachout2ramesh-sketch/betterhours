@@ -1,15 +1,31 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#ffffff">
-<title>Get started — Better Hours</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{{ url_for('static',filename='style.css') }}"><link rel="stylesheet" href="{{ url_for('static',filename='refresh.css') }}">
-<script defer src="{{ url_for('static',filename='analytics.js') }}"></script></head>
-<body class="auth-body"><main class="start-wrap">
-<a class="brand brand-light start-brand" href="/"><span class="brand-mark"><i></i><i></i><i></i><i></i></span><span>better<span class="brand-soft">hours</span></span></a>
-<section class="start-card"><div class="section-kicker">BETTER HOURS</div><h1>How would you like to start?</h1>
-<a class="start-option primary" href="{{ url_for('login') }}"><span><b>Log in</b><small>Continue with your account</small></span><i>↗</i></a>
-<a class="start-option" href="{{ url_for('register') }}"><span><b>Create account</b><small>Save your progress</small></span><i>↗</i></a>
-<a class="start-option" href="{{ url_for('demo') }}"><span><b>Continue as guest</b><small>Try Better Hours without an account</small></span><i>↗</i></a>
-</section><a class="auth-back" href="/">← Back</a></main></body></html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <title>Get started — Better Hours</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static',filename='style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static',filename='refresh.css') }}">
+  <script defer src="{{ url_for('static',filename='analytics.js') }}"></script>
+</head>
+<body class="auth-body">
+  <main class="start-wrap">
+    <a class="brand brand-light start-brand" href="/">
+      <span class="brand-mark"><i></i><i></i><i></i><i></i></span>
+      <span>better<span class="brand-soft">hours</span></span>
+    </a>
+    <section class="start-card">
+      <div class="section-kicker">BETTER HOURS</div>
+      <h1>Start here.</h1>
+      <a class="start-option primary" href="{{ url_for('login') }}"><span><b>Log in</b></span><i>↗</i></a>
+      <a class="start-option" href="{{ url_for('register') }}"><span><b>Create account</b></span><i>↗</i></a>
+      <a class="start-option" href="{{ url_for('demo') }}"><span><b>Try as guest</b></span><i>↗</i></a>
+    </section>
+    <a class="auth-back" href="/">← Back</a>
+  </main>
+</body>
+</html>
