@@ -131,7 +131,7 @@ body{position:relative}
 .attention-module,.attention-module-head{border-color:#ddd!important}
 .workspace-footer{border-color:#ddd!important;color:#777!important}
 .marketing-body,.landing-shell{background:#f7f7f7!important;color:#080808!important}
-.landing-nav{background:rgba(255,255,255,.94)!important;border-color:#ddd!important;backdrop-filter:blur(16px)}
+.landing-nav{background:rgba(255,255,255,.94)!important;border-color:#ddd!important;backdrop-filter:none}
 .landing-brand{color:#080808!important}.landing-brand>span:last-child>span{color:#777!important}
 .landing-mark i{background:#080808!important}
 .landing-links a,.landing-login{color:#555!important}
@@ -315,7 +315,7 @@ body.marketing-body,body.workspace-body{background:#fff!important;color:var(--bh
   padding:0 clamp(20px,5vw,76px)!important;
   background:rgba(255,255,255,.96)!important;
   border-bottom:1px solid #e9e9e9!important;
-  backdrop-filter:blur(18px)!important;
+  backdrop-filter:none!important;
 }
 .landing-brand{color:#101010!important;font-family:system-ui,sans-serif!important;font-weight:800!important}
 .landing-brand>span:last-child>span{color:#888!important}
@@ -526,7 +526,7 @@ body.marketing-body,body.workspace-body{background:#fff!important;color:var(--bh
 .task-row{border-color:#eee!important}
 .task-check{border-color:#bbb!important;color:#111!important}
 .task-row.is-done span{color:#999!important}
-.modal-backdrop{background:rgba(0,0,0,.42)!important;backdrop-filter:blur(8px)!important}
+.modal-backdrop{background:rgba(0,0,0,.42)!important;backdrop-filter:none!important}
 .modal-card{background:#fff!important;color:#111!important;border:1px solid #ddd!important;border-radius:14px!important;box-shadow:0 20px 70px rgba(0,0,0,.18)!important}
 .modal-card h2{color:#111!important}
 .modal-description{color:#666!important}
