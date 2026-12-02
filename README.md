@@ -105,3 +105,21 @@ node --check static/motion.js
 ## License
 
 Original Better Hours project code. External repositories listed as design/engineering references remain under their own licenses; their source code and proprietary assets are not bundled here.
+
+
+## Design and copy quality
+
+Project-specific direction: [QUALITY.md](QUALITY.md).
+
+Three repo-local review skills live in `.agents/skills/`:
+- `no-slop-design`: copy and visual review.
+- `ux-writing`: interface microcopy.
+- `design-slop`: hierarchy, mobile behavior, accessibility and UI states.
+
+Run the mechanical scan locally:
+
+```bash
+python scripts/quality/no-slop-audit.py templates/home.html templates/start.html templates/app.html static/app.js static/refresh.js static/refresh.css static/landing.js
+```
+
+The scan reports patterns to review. It is not an AI-authorship detector. Source and license details are in [THIRD_PARTY.md](THIRD_PARTY.md).
