@@ -113,7 +113,7 @@ html,body{background:#f5f4fc;color:#29264f}
 @media(prefers-reduced-motion:reduce){.bh-focus-refresh,.bh-tour-card{animation:none!important}}
 
 
-/* BETTER HOURS — MONOCHROME DOT SYSTEM */
+/* BETTER HOURS - MONOCHROME DOT SYSTEM */
 :root{
   --ink:#080808;--forest:#080808;--forest-2:#171717;--moss:#303030;
   --lime:#fff;--lime-dark:#e8e8e8;--cream:#f5f5f5;--paper:#fff;
