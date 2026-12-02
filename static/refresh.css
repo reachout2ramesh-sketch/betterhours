@@ -669,3 +669,11 @@ body.marketing-body,body.workspace-body{background:#fff!important;color:var(--bh
   .bh-reveal-ready{opacity:0;transform:translateY(16px);transition:opacity .65s cubic-bezier(.16,1,.3,1),transform .65s cubic-bezier(.16,1,.3,1);transition-delay:var(--bh-reveal-delay,0ms)}
   .bh-reveal-ready.bh-revealed{opacity:1;transform:none}
 }
+
+.summary-card-note{padding-right:0!important}
+.summary-card{font:inherit!important;min-width:0!important}
+@media(max-width:760px){
+  .side-nav{grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:1px!important}
+  .side-link{height:54px!important;min-width:0!important;padding:4px 1px!important;font-size:8px!important;line-height:1.1!important;gap:2px!important;white-space:nowrap!important;letter-spacing:-.02em!important}
+  .side-icon{width:auto!important;height:18px!important;font-size:16px!important}
+}
