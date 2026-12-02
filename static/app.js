@@ -149,11 +149,11 @@
   }
   function leaderRows() {
     if (!state.leaderboard.length) return '<div class="empty-state">Invite friends to get started.</div>';
-    return `<div class="leaderboard">${state.leaderboard.map((person,index)=>`<div class="leader-row"><div class="leader-rank">${String(index+1).padStart(2,'0')}</div><div class="leader-avatar" style="background:${colors[index%colors.length]}">${escapeHtml(person.initials)}</div><div class="leader-name"><b>${escapeHtml(person.name)} ${person.you?'<span class="you-tag">YOU</span>':''}</b><small>${person.minutes} min logged · ${person.budget} min plan</small></div><div class="leader-score"><b>${person.points} XP</b><small>DAILY PLAN</small></div></div>`).join('')}</div>`;
+    return `<div class="leaderboard">${state.leaderboard.map((person,index)=>`<div class="leader-row"><div class="leader-rank">${String(index+1).padStart(2,'0')}</div><div class="leader-avatar" style="background:${colors[index%colors.length]}">${escapeHtml(person.initials)}</div><div class="leader-name"><b>${escapeHtml(person.name)} ${person.you?'<span class="you-tag">YOU</span>':''}</b><small>${person.minutes} min logged  ·  ${person.budget} min plan</small></div><div class="leader-score"><b>${person.points} XP</b><small>DAILY PLAN</small></div></div>`).join('')}</div>`;
   }
   function logRows() {
     if (!state.logs.length) return '<div class="empty-state">No check-ins yet.</div>';
-    return `<div class="log-list">${state.logs.slice(0,5).map(item=>`<div class="log-item"><div class="log-symbol">${categoryIcons[item.category]||'＋'}</div><div class="log-info"><b>${escapeHtml(item.category)}</b><small>${escapeHtml(item.note||'Screen-time check-in')} · ${escapeHtml(item.created||'Today')}</small></div><div class="log-time">${item.minutes}m</div></div>`).join('')}</div>`;
+    return `<div class="log-list">${state.logs.slice(0,5).map(item=>`<div class="log-item"><div class="log-symbol">${categoryIcons[item.category]||'＋'}</div><div class="log-info"><b>${escapeHtml(item.category)}</b><small>${escapeHtml(item.note||'Screen-time check-in')}  ·  ${escapeHtml(item.created||'Today')}</small></div><div class="log-time">${item.minutes}m</div></div>`).join('')}</div>`;
   }
   function renderOverview() {
     const used = state.today.used;
@@ -165,7 +165,7 @@
     const firstSquad = state.squads[0];
     $('#view-overview').innerHTML = `
       <div class="page-intro v3-page-intro">
-        <div><div class="section-kicker">TODAY</div><h1>Your space.</h1></div>
+        <div><h1>Today</h1></div>
         <div class="page-actions">
           <button class="button button-outline button-compact" data-action="budget">Daily goal</button>
           <button class="button button-ink button-compact" data-action="log">＋ Log time</button>
@@ -173,35 +173,35 @@
       </div>
       <div class="overview-grid v3-overview-grid">
         <section class="hero-panel v3-hero-panel">
-          <div class="panel-kicker">DAILY LIMIT <span>${dateLabel().slice(0, 3)}</span></div>
-          <div class="v3-hero-copy"><h2>${hasGoal?'Your day,<br><em>in view.</em>':'Set a goal<br><em>if it helps.</em>'}</h2></div>
+          
+          <div class="v3-hero-copy"><h2>Daily limit</h2></div>
           <div class="budget-row">
             <div class="mini-ring">
               <svg viewBox="0 0 84 84"><circle class="base" cx="42" cy="42" r="36"/><circle class="value" cx="42" cy="42" r="36" style="stroke-dashoffset:${226-(226*percent/100)}"/></svg>
-              <div class="mini-ring-label"><b>${hasGoal?`${Math.round(percent)}%`:'—'}</b><small>${hasGoal?'USED':'NOT SET'}</small></div>
+              <div class="mini-ring-label"><b>${hasGoal?`${Math.round(percent)}%`:'Set'}</b><small>${hasGoal?'USED':'NOT SET'}</small></div>
             </div>
             <div class="budget-copy">
               <strong>${hasGoal?`${minutesText(remaining)} left`:'No daily goal'}</strong>
               <span>${hasGoal?`${minutesText(used)} of ${minutesText(budget)} used`:`${used?minutesText(used)+' logged':'Set one whenever you like'}`}</span>
-              <a href="#" data-action="budget">${hasGoal?'Edit goal':'Set daily goal'} ↗</a>
+              <a href="#" data-action="budget">${hasGoal?'Edit goal':'Set daily goal'} </a>
             </div>
           </div>
-          <div class="v3-hero-actions"><button class="button button-ink button-compact" data-view-link="focus">Open focus room ↗</button></div>
-          <div class="v3-hero-orbit" aria-hidden="true">·</div>
+          <div class="v3-hero-actions"><button class="button button-ink button-compact" data-view-link="focus">Open focus room </button></div>
+          <div class="v3-hero-orbit" aria-hidden="true"> · </div>
         </section>
         <div class="summary-stack v3-summary-stack">
           <button class="summary-card v3-summary-card" data-view-link="focus">
-            <span class="summary-card-top">FOCUS THIS WEEK <span>◷</span></span>
-            <span class="summary-card-value">${state.weekly_focus?minutesText(state.weekly_focus):'—'}</span>
+            <span class="summary-card-top">Focus this week</span>
+            <span class="summary-card-value">${state.weekly_focus?minutesText(state.weekly_focus):'0m'}</span>
             <span class="summary-card-note">${state.weekly_focus?'View your sessions':'No sessions yet'}</span>
           </button>
           <button class="summary-card v3-summary-card" data-view-link="tasks">
-            <span class="summary-card-top">TASKS <span>□</span></span>
+            <span class="summary-card-top">Tasks</span>
             <span class="summary-card-value">${openTasks}<small> open</small></span>
             <span class="summary-card-note">${state.tasks.length?'View your list':'Nothing added yet'}</span>
           </button>
           <button class="summary-card v3-summary-card" data-view-link="squads">
-            <span class="summary-card-top">SQUADS <span>·</span></span>
+            <span class="summary-card-top">Squads</span>
             <span class="summary-card-value">${firstSquad?firstSquad.members:0}<small> people</small></span>
             <span class="summary-card-note">${firstSquad?escapeHtml(firstSquad.name):'Invite your friends'}</span>
           </button>
@@ -209,11 +209,11 @@
       </div>
       <div class="below-grid v3-below-grid">
         <section class="content-card v3-content-card">
-          <div class="content-head"><h3>This week</h3><a href="#" data-view-link="progress">Progress ↗</a></div>
+          <div class="content-head"><h3>This week</h3><a href="#" data-view-link="progress">Progress </a></div>
           ${weekBars(state.week)}
         </section>
         <section class="content-card v3-content-card">
-          <div class="content-head"><h3>Time by category</h3><span class="v3-meta-label">TODAY</span></div>
+          <div class="content-head"><h3>Time by category</h3></div>
           ${categoryBars(state.categories)}
         </section>
       </div>
@@ -229,7 +229,7 @@
       <div class="squad-layout">
         <section class="squad-large-card">
           <div class="squad-banner">
-            <div><div class="panel-kicker">YOUR SQUAD</div><h2>${escapeHtml(squad.name)}</h2><p>${squad.members} members</p></div>
+            <div><h2>${escapeHtml(squad.name)}</h2><p>${squad.members} members</p></div>
             <div class="invite-box"><small>INVITE CODE</small><b>${escapeHtml(squad.code)}</b></div>
           </div>
           <div class="content-head" style="margin:23px 0 9px"><h3>Squad activity</h3></div>
@@ -239,7 +239,7 @@
       <section class="content-card squad-empty-card">
         <div class="empty-state">No squad yet.</div>
         <div class="squad-empty-actions">
-          <button class="button button-ink button-compact" data-action="create-squad">Create a squad ↗</button>
+          <button class="button button-ink button-compact" data-action="create-squad">Create a squad </button>
           <button class="button button-outline button-compact" data-action="join-squad">Join with code</button>
         </div>
       </section>`;
@@ -255,15 +255,15 @@
     const attention = state.attention || { enabled: false, switches_today: 0, away_seconds_today: 0 };
     const enabled = Boolean(attention.enabled);
     const monitorState = active && enabled ? (attentionAway ? 'PAGE LEFT' : 'ACTIVE DURING THIS SESSION') : (enabled ? 'READY FOR A SESSION' : 'OFF');
-    const timerHtml = active ? `<div class="panel-kicker">ROOM ${escapeHtml(active.code||'LOCAL')} / YOU'RE IN IT</div><h2>${escapeHtml(active.title||'Quiet focus time')}</h2><p>Your room is ready. Share the code, then give this block of time to one thing.</p><div class="focus-clock" id="focus-clock">${active.remainingText||`${String(active.duration).padStart(2,'0')}:00`}</div><div class="focus-pill"><i></i> ${active.completed?'SESSION COMPLETE':'FOCUS ROOM OPEN'}</div><div class="focus-setup"><button class="duration-button" data-action="copy-code">COPY ROOM CODE · ${escapeHtml(active.code||'LOCAL')}</button></div><button class="button ${active.completed?'button-lime':'button-outline'}" data-action="${active.completed?'focus-done':'end-focus'}">${active.completed?'Nice work — back to today':'End my session early'}</button>` : `<div class="panel-kicker">A LITTLE SPACE TO THINK</div><h2>Let's do one thing<br><em>at a time.</em></h2><p>Choose a pocket of time and give it your full attention. You can invite a friend into the same room.</p><div class="focus-clock" id="focus-clock">${String(selectedDuration).padStart(2,'0')}:00</div><div class="focus-setup">${[15,25,45,60].map(n=>`<button class="duration-button ${selectedDuration===n?'active':''}" data-duration="${n}">${n} min</button>`).join('')}</div><button class="button button-lime" data-action="start-focus">Start a focus room <span>↗</span></button>`;
+    const timerHtml = active ? `<div class="panel-kicker">ROOM ${escapeHtml(active.code||'LOCAL')} / YOU'RE IN IT</div><h2>${escapeHtml(active.title||'Quiet focus time')}</h2><p>Your room is ready. Share the code, then give this block of time to one thing.</p><div class="focus-clock" id="focus-clock">${active.remainingText||`${String(active.duration).padStart(2,'0')}:00`}</div><div class="focus-pill"><i></i> ${active.completed?'SESSION COMPLETE':'FOCUS ROOM OPEN'}</div><div class="focus-setup"><button class="duration-button" data-action="copy-code">ROOM CODE: ${escapeHtml(active.code||'LOCAL')}</button></div><button class="button ${active.completed?'button-lime':'button-outline'}" data-action="${active.completed?'focus-done':'end-focus'}">${active.completed?'Back to today':'End my session early'}</button>` : `<div class="panel-kicker"></div><h2>Let's do one thing<br><em>at a time.</em></h2><p>Choose a pocket of time and give it your full attention. You can invite a friend into the same room.</p><div class="focus-clock" id="focus-clock">${String(selectedDuration).padStart(2,'0')}:00</div><div class="focus-setup">${[15,25,45,60].map(n=>`<button class="duration-button ${selectedDuration===n?'active':''}" data-duration="${n}">${n} min</button>`).join('')}</div><button class="button button-lime" data-action="start-focus">Start a focus room <span></span></button>`;
     const attentionModule = `<section class="attention-module" aria-labelledby="attention-title">
-      <div class="attention-module-head"><div><div class="section-kicker">OPTIONAL / PRIVATE TO YOU</div><h3 id="attention-title">Focus page monitor</h3></div><span class="attention-state ${enabled?'is-enabled':''}"><i></i>${monitorState}</span></div>
+      <div class="attention-module-head"><div><div class="section-kicker"></div><h3 id="attention-title">Focus monitor</h3></div><span class="attention-state ${enabled?'is-enabled':''}"><i></i>${monitorState}</span></div>
       <p>When enabled, it counts when this Better Hours page loses focus and when you return during a focus session. It does <strong>not</strong> read other tab names, URLs, apps, windows, messages or screen contents.</p>
       <div class="attention-metrics"><div><strong>${Number(attention.switches_today)||0}</strong><span>returns today</span></div><div><strong>${durationText(attention.away_seconds_today)}</strong><span>time away today</span></div></div>
       <div class="attention-actions"><button class="attention-toggle ${enabled?'is-enabled':''}" type="button" data-action="toggle-attention" aria-pressed="${enabled}"><span class="attention-switch"><i></i></span>${enabled?'Turn monitor off':'Turn monitor on'}</button><button class="attention-clear" type="button" data-action="clear-attention">Clear history</button></div>
-      <div class="attention-footnote">Off by default · only runs during an active focus session · never shared with your squad</div>
+      <div class="attention-footnote">Off by default  ·  only runs during an active focus session  ·  never shared with your squad</div>
     </section>`;
-    $('#view-focus').innerHTML = `<div class="page-intro v3-page-intro"><div><div class="section-kicker">A SMALL WINDOW OF FULL ATTENTION</div><h1>Lock in. <em>Let the rest wait.</em></h1><p>Pick one thing. Set a finish line. Your attention belongs to you.</p></div></div><div class="focus-layout v3-focus-layout"><section class="focus-main-card v3-focus-main-card">${timerHtml}</section><aside class="focus-side-card v3-focus-side-card"><div class="section-kicker">THE SIMPLE ROUTINE</div><h3>Make a little promise to yourself.</h3><p>No penalties for stepping away. The point is to notice your patterns, not be perfect.</p><ol><li>Choose 15, 25, 45 or 60 minutes.</li><li>Start a room and share its invite code.</li><li>Stay with one task as best you can.</li><li>Finish, reset, and take the win.</li></ol><div class="section-kicker attention-room-code-kicker">HAVE A ROOM CODE?</div><form class="modal-form code-input" id="join-focus-form"><label>Enter a friend's code<input name="code" placeholder="e.g. 7A2C9F" maxlength="6" autocomplete="off" required></label><button class="button button-dark button-compact" type="submit">Join focus room ↗</button></form></aside></div>${attentionModule}`;
+    $('#view-focus').innerHTML = `<div class="page-intro v3-page-intro"><div><div class="section-kicker"></div><h1>Focus room</h1><p></p></div></div><div class="focus-layout v3-focus-layout"><section class="focus-main-card v3-focus-main-card">${timerHtml}</section><aside class="focus-side-card v3-focus-side-card"><div class="section-kicker"></div><h3>Join a room</h3><p> </p><ol><li>Choose 15, 25, 45 or 60 minutes.</li><li>Start a room and share its invite code.</li><li>Stay with one task as best you can.</li><li>Finish, reset, and take the win.</li></ol><div class="section-kicker attention-room-code-kicker"></div><form class="modal-form code-input" id="join-focus-form"><label>Enter a friend's code<input name="code" placeholder="e.g. 7A2C9F" maxlength="6" autocomplete="off" required></label><button class="button button-dark button-compact" type="submit">Join room </button></form></aside></div>${attentionModule}`;
     updateAttentionIndicator();
     if (active && !active.completed) startCountdown(active);
   }
@@ -285,14 +285,14 @@
     const completed = state.weekly_focus;
     $('#view-progress').innerHTML = `<div class="page-intro"><div><h1>Progress</h1></div></div>
       <div class="progress-grid">
-        <section class="progress-chart-card"><div class="content-head"><h3>Screen time</h3><span class="v3-meta-label">THIS WEEK</span></div>${weekBars(state.week,true)}
+        <section class="progress-chart-card"><div class="content-head"><h3>Screen time</h3></div>${weekBars(state.week,true)}
           <div class="progress-summary">
-            <div class="progress-stat"><b>${total?minutesText(total):"—"}</b><small>${total?"Logged":"No check-ins"}</small></div>
-            <div class="progress-stat"><b>${total?minutesText(avg):"—"}</b><small>${total?"Daily average":"—"}</small></div>
-            <div class="progress-stat"><b>${completed?minutesText(completed):'—'}</b><small>Focus time</small></div>
+            <div class="progress-stat"><b>${minutesText(total)}</b><small>${total?"Logged":"No check-ins"}</small></div>
+            <div class="progress-stat"><b>${minutesText(avg)}</b><small>Daily average</small></div>
+            <div class="progress-stat"><b>${minutesText(completed)}</b><small>Focus time</small></div>
           </div>
         </section>
-        <section class="progress-chart-card"><div class="content-head"><h3>Categories</h3><span class="v3-meta-label">TODAY</span></div>${categoryBars(state.categories)}</section>
+        <section class="progress-chart-card"><div class="content-head"><h3>Categories</h3></div>${categoryBars(state.categories)}</section>
       </div>`;
   }
 
@@ -300,7 +300,7 @@
     $('#view-settings').innerHTML = `<div class="page-intro"><div><h1>Settings</h1></div></div>
       <section class="content-card bh-settings-card">
         <div class="content-head"><h3>Quick tour</h3><span class="v3-meta-label">OPTIONAL</span></div>
-        <button class="button button-ink button-compact" id="bh-settings-tour" type="button">Replay tour ↗</button>
+        <button class="button button-ink button-compact" id="bh-settings-tour" type="button">Replay tour </button>
       </section>
       <section class="content-card bh-settings-card">
         <div class="content-head"><h3>Privacy</h3></div>
@@ -332,7 +332,7 @@
     if (state.active_room && !activeRoom) activeRoom = {code:state.active_room.code,title:state.active_room.title,duration:state.active_room.duration_minutes,startedAt:state.active_room.started_at};
     setView(selectedView);
   }
-  function modal({title,kicker='QUICK CHECK-IN',description='',content=''}) {
+  function modal({title,kicker='',description='',content=''}) {
     $('#modal-title').textContent=title; $('#modal-kicker').textContent=kicker; $('#modal-description').textContent=description; $('#modal-content').innerHTML=content; $('#modal-backdrop').hidden=false; document.body.style.overflow='hidden';
     const first=$('input,select,button', $('#modal-content')); if(first) first.focus();
   }
@@ -343,10 +343,10 @@
     saveGuest();
   }
   function updateGuestSquad(name,code){state.squads.unshift({name,code,members:1,is_owner:true});saveGuest();}
-  function showLogModal(){modal({title:'Log screen time',description:'Manual check-in',content:`<form class="modal-form" id="log-form"><label>What pulled your attention?<select name="category"><option>Social</option><option>Video</option><option>Gaming</option><option>Browsing</option><option>Other</option></select></label><label>How many minutes?<input type="number" name="minutes" min="1" max="600" placeholder="e.g. 25" required></label><label>Optional note<input name="note" maxlength="80" placeholder="What was happening? (optional)"></label><button class="button button-dark button-full" type="submit">Save check-in ↗</button></form>`});}
-  function showTaskModal(){modal({title:'Add a task',kicker:'ONE SMALL NEXT STEP',description:'',content:`<form class="modal-form" id="task-form"><label>Task name<input name="title" maxlength="120" placeholder="What would you like to do?" required></label><button class="button button-dark button-full" type="submit">Add task ↗</button></form>`});}
-  function showBudgetModal(){modal({title:'Set your own daily goal',kicker:'YOUR PLAN, YOUR CALL',description:'Enter 0 to remove your goal.',content:`<form class="modal-form" id="budget-form"><label>Daily goal (minutes)<input type="number" name="budget" min="0" max="1440" step="1" placeholder="e.g. 120" value="${state.user.daily_budget||''}" required></label><small class="form-hint">0 means no daily goal. This is a guide, not a grade.</small><button class="button button-dark button-full" type="submit">Save my goal ↗</button></form>`});}
-  function showSquadModal(join=false){modal({title:join?'Join your people':'Start a squad',kicker:join?"YOU'RE INVITED":'GOOD THINGS ARE BETTER SHARED',description:join?'Enter your invite code.':'Name your squad and share its code.',content:join?`<form class="modal-form" id="join-squad-form"><label>Squad invite code<input name="code" placeholder="e.g. SIDE42" maxlength="6" required></label><button class="button button-dark button-full" type="submit">Join squad ↗</button></form>`:`<form class="modal-form" id="create-squad-form"><label>Squad name<input name="name" placeholder="The Side Quest" maxlength="36" required></label><button class="button button-dark button-full" type="submit">Create my squad ↗</button></form>`});}
+  function showLogModal(){modal({title:'Log screen time',description:'Manual check-in',content:`<form class="modal-form" id="log-form"><label>Category<select name="category"><option>Social</option><option>Video</option><option>Gaming</option><option>Browsing</option><option>Other</option></select></label><label>How many minutes?<input type="number" name="minutes" min="1" max="600" placeholder="e.g. 25" required></label><label>Optional note<input name="note" maxlength="80" placeholder="Optional note"></label><button class="button button-dark button-full" type="submit">Save check-in </button></form>`});}
+  function showTaskModal(){modal({title:'Add a task',kicker:'ONE SMALL NEXT STEP',description:'',content:`<form class="modal-form" id="task-form"><label>Task name<input name="title" maxlength="120" placeholder="What would you like to do?" required></label><button class="button button-dark button-full" type="submit">Add task </button></form>`});}
+  function showBudgetModal(){modal({title:'Daily goal',kicker:'',description:'Set minutes per day, or 0 to leave it unset.',content:`<form class="modal-form" id="budget-form"><label>Daily goal (minutes)<input type="number" name="budget" min="0" max="1440" step="1" placeholder="e.g. 120" value="${state.user.daily_budget||''}" required></label><small class="form-hint">0 means no daily goal. This is a guide, not a grade.</small><button class="button button-dark button-full" type="submit">Save my goal </button></form>`});}
+  function showSquadModal(join=false){modal({title:join?'Join a squad':'Create a squad',kicker:'',description:'',content:join?`<form class="modal-form" id="join-squad-form"><label>Squad invite code<input name="code" placeholder="e.g. SIDE42" maxlength="6" required></label><button class="button button-dark button-full" type="submit">Join squad </button></form>`:`<form class="modal-form" id="create-squad-form"><label>Squad name<input name="name" placeholder="The Side Quest" maxlength="36" required></label><button class="button button-dark button-full" type="submit">Create squad </button></form>`});}
   function startCountdown(room) {
     clearInterval(timerInterval);
     const clock = $('#focus-clock');
@@ -451,7 +451,7 @@
       }else if(form.id==='create-squad-form'){
         const name=data.name.trim();if(name.length<2)throw new Error('Use at least two characters.');let code='LOCAL';if(isDemo){code=Math.random().toString(36).slice(2,8).toUpperCase();updateGuestSquad(name,code);}else{const result=await api('/api/squads/create',{name});code=result.code;}closeModal();await refresh();toast(`Squad ready. Invite code: ${code}`);
       }else if(form.id==='join-squad-form'){
-        if(isDemo){state.squads.push({name:'Friend squad',code:data.code.toUpperCase(),members:2,is_owner:false});saveGuest();}else await api('/api/squads/join',{code:data.code});closeModal();await refresh();toast('You’re in. Say hi to your squad.');
+        if(isDemo){state.squads.push({name:'Friend squad',code:data.code.toUpperCase(),members:2,is_owner:false});saveGuest();}else await api('/api/squads/join',{code:data.code});closeModal();await refresh();toast('Joined squad.');
       }else if(form.id==='join-focus-form'){
         const code=data.code.trim().toUpperCase();if(isDemo){activeRoom={code,title:'Friend focus room',duration:25,startedAt:Date.now()/1000,completed:false};}else{const result=await api('/api/focus/join',{code});const status=await api(`/api/focus/${result.code}`);activeRoom={code:status.code,title:status.title,duration:status.duration,startedAt:status.started_at,completed:false};}setView('focus');toast('You joined the focus room.');
       }
