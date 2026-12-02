@@ -163,7 +163,7 @@
     const percent = hasGoal ? Math.min(100, used / budget * 100) : 0;
     const openTasks = (state.tasks || []).filter(task => !task.done).length;
     const firstSquad = state.squads[0];
-    $('#view-overview').innerHTML = \`
+    $('#view-overview').innerHTML = `
       <div class="page-intro v3-page-intro">
         <div><div class="section-kicker">TODAY</div><h1>Your space.</h1></div>
         <div class="page-actions">
@@ -173,17 +173,17 @@
       </div>
       <div class="overview-grid v3-overview-grid">
         <section class="hero-panel v3-hero-panel">
-          <div class="panel-kicker">DAILY LIMIT <span>\${dateLabel().slice(0, 3)}</span></div>
-          <div class="v3-hero-copy"><h2>\${hasGoal?'Your day,<br><em>in view.</em>':'Set a goal<br><em>if it helps.</em>'}</h2></div>
+          <div class="panel-kicker">DAILY LIMIT <span>${dateLabel().slice(0, 3)}</span></div>
+          <div class="v3-hero-copy"><h2>${hasGoal?'Your day,<br><em>in view.</em>':'Set a goal<br><em>if it helps.</em>'}</h2></div>
           <div class="budget-row">
             <div class="mini-ring">
-              <svg viewBox="0 0 84 84"><circle class="base" cx="42" cy="42" r="36"/><circle class="value" cx="42" cy="42" r="36" style="stroke-dashoffset:\${226-(226*percent/100)}"/></svg>
-              <div class="mini-ring-label"><b>\${hasGoal?\`\${Math.round(percent)}%\`:'—'}</b><small>\${hasGoal?'USED':'NOT SET'}</small></div>
+              <svg viewBox="0 0 84 84"><circle class="base" cx="42" cy="42" r="36"/><circle class="value" cx="42" cy="42" r="36" style="stroke-dashoffset:${226-(226*percent/100)}"/></svg>
+              <div class="mini-ring-label"><b>${hasGoal?`${Math.round(percent)}%`:'—'}</b><small>${hasGoal?'USED':'NOT SET'}</small></div>
             </div>
             <div class="budget-copy">
-              <strong>\${hasGoal?\`\${minutesText(remaining)} left\`:'No daily goal'}</strong>
-              <span>\${hasGoal?\`\${minutesText(used)} of \${minutesText(budget)} used\`:\`\${used?minutesText(used)+' logged':'Set one whenever you like'}\`}</span>
-              <a href="#" data-action="budget">\${hasGoal?'Edit goal':'Set daily goal'} ↗</a>
+              <strong>${hasGoal?`${minutesText(remaining)} left`:'No daily goal'}</strong>
+              <span>${hasGoal?`${minutesText(used)} of ${minutesText(budget)} used`:`${used?minutesText(used)+' logged':'Set one whenever you like'}`}</span>
+              <a href="#" data-action="budget">${hasGoal?'Edit goal':'Set daily goal'} ↗</a>
             </div>
           </div>
           <div class="v3-hero-actions"><button class="button button-ink button-compact" data-view-link="focus">Open focus room ↗</button></div>
@@ -192,58 +192,58 @@
         <div class="summary-stack v3-summary-stack">
           <button class="summary-card v3-summary-card" data-view-link="focus">
             <span class="summary-card-top">FOCUS THIS WEEK <span>◷</span></span>
-            <span class="summary-card-value">\${state.weekly_focus?minutesText(state.weekly_focus):'—'}</span>
-            <span class="summary-card-note">\${state.weekly_focus?'View your sessions':'No sessions yet'}</span>
+            <span class="summary-card-value">${state.weekly_focus?minutesText(state.weekly_focus):'—'}</span>
+            <span class="summary-card-note">${state.weekly_focus?'View your sessions':'No sessions yet'}</span>
           </button>
           <button class="summary-card v3-summary-card" data-view-link="tasks">
             <span class="summary-card-top">TASKS <span>□</span></span>
-            <span class="summary-card-value">\${openTasks}<small> open</small></span>
-            <span class="summary-card-note">\${state.tasks.length?'View your list':'Nothing added yet'}</span>
+            <span class="summary-card-value">${openTasks}<small> open</small></span>
+            <span class="summary-card-note">${state.tasks.length?'View your list':'Nothing added yet'}</span>
           </button>
           <button class="summary-card v3-summary-card" data-view-link="squads">
             <span class="summary-card-top">SQUADS <span>·</span></span>
-            <span class="summary-card-value">\${firstSquad?firstSquad.members:0}<small> people</small></span>
-            <span class="summary-card-note">\${firstSquad?escapeHtml(firstSquad.name):'Invite your friends'}</span>
+            <span class="summary-card-value">${firstSquad?firstSquad.members:0}<small> people</small></span>
+            <span class="summary-card-note">${firstSquad?escapeHtml(firstSquad.name):'Invite your friends'}</span>
           </button>
         </div>
       </div>
       <div class="below-grid v3-below-grid">
         <section class="content-card v3-content-card">
           <div class="content-head"><h3>This week</h3><a href="#" data-view-link="progress">Progress ↗</a></div>
-          \${weekBars(state.week)}
+          ${weekBars(state.week)}
         </section>
         <section class="content-card v3-content-card">
           <div class="content-head"><h3>Time by category</h3><span class="v3-meta-label">TODAY</span></div>
-          \${categoryBars(state.categories)}
+          ${categoryBars(state.categories)}
         </section>
       </div>
       <section class="content-card v3-content-card v3-checkins-card">
         <div class="content-head"><h3>Recent check-ins</h3><button data-action="log">＋ Add one</button></div>
-        \${logRows()}
-      </section>\`;
+        ${logRows()}
+      </section>`;
   }
 
   function renderSquads() {
     const squad = state.squads[0];
-    const content = squad ? \`
+    const content = squad ? `
       <div class="squad-layout">
         <section class="squad-large-card">
           <div class="squad-banner">
-            <div><div class="panel-kicker">YOUR SQUAD</div><h2>\${escapeHtml(squad.name)}</h2><p>\${squad.members} members</p></div>
-            <div class="invite-box"><small>INVITE CODE</small><b>\${escapeHtml(squad.code)}</b></div>
+            <div><div class="panel-kicker">YOUR SQUAD</div><h2>${escapeHtml(squad.name)}</h2><p>${squad.members} members</p></div>
+            <div class="invite-box"><small>INVITE CODE</small><b>${escapeHtml(squad.code)}</b></div>
           </div>
           <div class="content-head" style="margin:23px 0 9px"><h3>Squad activity</h3></div>
-          \${leaderRows()}
+          ${leaderRows()}
         </section>
-      </div>\` : \`
+      </div>` : `
       <section class="content-card squad-empty-card">
         <div class="empty-state">No squad yet.</div>
         <div class="squad-empty-actions">
           <button class="button button-ink button-compact" data-action="create-squad">Create a squad ↗</button>
           <button class="button button-outline button-compact" data-action="join-squad">Join with code</button>
         </div>
-      </section>\`;
-    $('#view-squads').innerHTML = \`<div class="page-intro"><div><h1>Squads</h1></div><div class="page-actions">\${squad?'<button class="button button-outline button-compact" data-action="join-squad">Join with code</button>':''}<button class="button button-ink button-compact" data-action="create-squad">＋ Create squad</button></div></div>\${content}\`;
+      </section>`;
+    $('#view-squads').innerHTML = `<div class="page-intro"><div><h1>Squads</h1></div><div class="page-actions">${squad?'<button class="button button-outline button-compact" data-action="join-squad">Join with code</button>':''}<button class="button button-ink button-compact" data-action="create-squad">＋ Create squad</button></div></div>${content}`;
   }
 
   function refreshFocusView() {
@@ -271,33 +271,33 @@
     const tasks = state.tasks || [];
     const pending = tasks.filter(task => !task.done);
     const done = tasks.filter(task => task.done);
-    const row = task => \`<div class="task-row \${task.done?'is-done':''}"><button type="button" class="task-check" data-task-toggle="\${task.id}" aria-label="\${task.done?'Mark as open':'Mark as complete'}" aria-pressed="\${task.done}">\${task.done?'✓':''}</button><span>\${escapeHtml(task.title)}</span><button type="button" class="task-delete" data-task-delete="\${task.id}" aria-label="Delete task">×</button></div>\`;
-    $('#view-tasks').innerHTML = \`<div class="page-intro"><div><h1>Tasks</h1></div><div class="page-actions"><button class="button button-ink button-compact" data-action="add-task">＋ Add task</button></div></div>
+    const row = task => `<div class="task-row ${task.done?'is-done':''}"><button type="button" class="task-check" data-task-toggle="${task.id}" aria-label="${task.done?'Mark as open':'Mark as complete'}" aria-pressed="${task.done}">${task.done?'✓':''}</button><span>${escapeHtml(task.title)}</span><button type="button" class="task-delete" data-task-delete="${task.id}" aria-label="Delete task">×</button></div>`;
+    $('#view-tasks').innerHTML = `<div class="page-intro"><div><h1>Tasks</h1></div><div class="page-actions"><button class="button button-ink button-compact" data-action="add-task">＋ Add task</button></div></div>
       <div class="tasks-layout">
-        <section class="content-card tasks-card"><div class="content-head"><h3>To do</h3><span class="v3-meta-label">\${pending.length} OPEN</span></div>\${pending.length?pending.map(row).join(''):'<div class="empty-state">No tasks yet.</div>'}</section>
-        <section class="content-card tasks-card"><div class="content-head"><h3>Done</h3><span class="v3-meta-label">\${done.length} DONE</span></div>\${done.length?done.map(row).join(''):'<div class="empty-state">Finished tasks show here.</div>'}</section>
-      </div>\`;
+        <section class="content-card tasks-card"><div class="content-head"><h3>To do</h3><span class="v3-meta-label">${pending.length} OPEN</span></div>${pending.length?pending.map(row).join(''):'<div class="empty-state">No tasks yet.</div>'}</section>
+        <section class="content-card tasks-card"><div class="content-head"><h3>Done</h3><span class="v3-meta-label">${done.length} DONE</span></div>${done.length?done.map(row).join(''):'<div class="empty-state">Finished tasks show here.</div>'}</section>
+      </div>`;
   }
 
   function renderProgress() {
     const total = state.week.reduce((a,b)=>a+b,0);
     const avg = Math.round(total/7);
     const completed = state.weekly_focus;
-    $('#view-progress').innerHTML = \`<div class="page-intro"><div><h1>Progress</h1></div></div>
+    $('#view-progress').innerHTML = `<div class="page-intro"><div><h1>Progress</h1></div></div>
       <div class="progress-grid">
-        <section class="progress-chart-card"><div class="content-head"><h3>Screen time</h3><span class="v3-meta-label">THIS WEEK</span></div>\${weekBars(state.week,true)}
+        <section class="progress-chart-card"><div class="content-head"><h3>Screen time</h3><span class="v3-meta-label">THIS WEEK</span></div>${weekBars(state.week,true)}
           <div class="progress-summary">
-            <div class="progress-stat"><b>\${total?minutesText(total):"—"}</b><small>\${total?"Logged":"No check-ins"}</small></div>
-            <div class="progress-stat"><b>\${total?minutesText(avg):"—"}</b><small>\${total?"Daily average":"—"}</small></div>
-            <div class="progress-stat"><b>\${completed?minutesText(completed):'—'}</b><small>Focus time</small></div>
+            <div class="progress-stat"><b>${total?minutesText(total):"—"}</b><small>${total?"Logged":"No check-ins"}</small></div>
+            <div class="progress-stat"><b>${total?minutesText(avg):"—"}</b><small>${total?"Daily average":"—"}</small></div>
+            <div class="progress-stat"><b>${completed?minutesText(completed):'—'}</b><small>Focus time</small></div>
           </div>
         </section>
-        <section class="progress-chart-card"><div class="content-head"><h3>Categories</h3><span class="v3-meta-label">TODAY</span></div>\${categoryBars(state.categories)}</section>
-      </div>\`;
+        <section class="progress-chart-card"><div class="content-head"><h3>Categories</h3><span class="v3-meta-label">TODAY</span></div>${categoryBars(state.categories)}</section>
+      </div>`;
   }
 
   function renderSettings() {
-    $('#view-settings').innerHTML = \`<div class="page-intro"><div><h1>Settings</h1></div></div>
+    $('#view-settings').innerHTML = `<div class="page-intro"><div><h1>Settings</h1></div></div>
       <section class="content-card bh-settings-card">
         <div class="content-head"><h3>Quick tour</h3><span class="v3-meta-label">OPTIONAL</span></div>
         <button class="button button-ink button-compact" id="bh-settings-tour" type="button">Replay tour ↗</button>
@@ -305,7 +305,7 @@
       <section class="content-card bh-settings-card">
         <div class="content-head"><h3>Privacy</h3></div>
         <p>Focus monitoring stays off until you turn it on.</p>
-      </section>\`;
+      </section>`;
   }
 
   function setView(view) {
