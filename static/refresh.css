@@ -770,3 +770,7 @@ body.marketing-body,body.workspace-body{background:#fff!important;color:var(--bh
 @media(max-width:900px){.bh-squad-layout{grid-template-columns:1fr}.bh-squad-aside{grid-template-columns:1fr 1fr}.bh-squad-heading{align-items:flex-start}}
 @media(max-width:620px){.bh-today-crew-plan,.bh-my-plan{align-items:flex-start;flex-direction:column}.bh-today-crew-empty{grid-template-columns:1fr}.bh-squad-heading{flex-direction:column;padding:19px}.bh-squad-aside{grid-template-columns:1fr}.bh-squad-heading h2{font-size:24px}.bh-squad-invite{width:100%}.bh-squad-section-head{align-items:flex-start}}
 @media(prefers-reduced-motion:reduce){.bh-squad-week-track i{transition:none}}
+
+
+/* Final product-pass fixes */
+.bh-today-intro>div:first-child>p{display:block!important}
