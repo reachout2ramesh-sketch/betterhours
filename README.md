@@ -2,7 +2,7 @@
 
 **Make a little more room for real life, together.**
 
-Better Hours is a calm, friend-powered digital-balance app. Set a personal screen-time plan, make honest manual check-ins, build a small squad, and use focus rooms to protect a block of time.
+Better Hours is a friend-powered focus space. Choose a task, start a shared room, invite your people, and work on something together. Personal progress and manual screen-time check-ins stay in the background.
 
 V3 uses a monochrome black-and-white dot system, a clean-slate first run, an automatic guided tour, and a private aggregate analytics dashboard.
 
@@ -28,9 +28,10 @@ py -3 -m venv .venv
 - Get Started choice page for login, account creation or guest access.
 - Private developer analytics: anonymous unique visitors, engaged sessions, average visible time, returning visitors and D1/D7 retention. No names, emails or IP addresses are stored.
 - Email/password registration and sign-in; passwords are stored as hashes.
-- Personal daily screen-time budget and manual category check-ins.
+- Task-first Today page that points to the next thing to work on.
 - Private squads with invite codes and friendly, plan-relative standings.
-- Focus rooms with 15, 25, 45 or 60-minute sessions.
+- Shared focus rooms with invite codes, visible participants and 15, 25, 45 or 60-minute sessions.
+- Optional personal daily screen-time goal and manual category check-ins.
 - Weekly overview, progress summaries and recent check-ins.
 - Optional focus-page attention monitor, off by default.
 - Accessible focus states, keyboard-friendly controls and reduced-motion support.
