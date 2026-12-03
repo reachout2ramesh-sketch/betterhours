@@ -16,14 +16,13 @@
   let soundNodes = [], soundLoop = null, activeSound = "", soundPlaying = false, volume = 0.32;
   let tourIndex = 0, focusRenderSeq = 0;
   const tourSlides = [
-    {view:"overview",selector:'.side-link[data-view="overview"]',title:"Start here.",body:"Your workspace is empty until you add something. Nothing is pre-filled."},
-    {view:"overview",selector:".v3-hero-panel",title:"Set a daily limit.",body:"Choose a target, or leave it unset. You can change it later."},
-    {view:"tasks",selector:'.side-link[data-view="tasks"]',title:"Keep a task list.",body:"Add the things you want to remember. Cross them off when they're done."},
-    {view:"focus",selector:".bh-focus-card",title:"Start a shared session.",body:"Choose a task, start a room, and share its code so a friend can join."},
+    {view:"overview",selector:".bh-today-hero",title:"Start with one thing.",body:"Your next task lives here. Add it to your list, then take it into a focus room."},
+    {view:"tasks",selector:'.side-link[data-view="tasks"]',title:"Keep track of the next steps.",body:"Add tasks and tick them off as you finish. Keep the list small enough to use."},
+    {view:"squads",selector:'.side-link[data-view="squads"]',title:"Make a daily plan with your squad.",body:"Post one small intention, mark it done, and cheer your friends on. No streak to lose."},
+    {view:"focus",selector:".bh-focus-card",title:"Work alongside a friend.",body:"Start a session and share the room code. Your friend can join while it is running."},
     {view:"focus",selector:".bh-sound-card",title:"Add background sound.",body:"Choose a sound when it helps. Playback is always manual."},
-    {view:"focus",selector:".bh-monitor-card",title:"The focus monitor is optional.",body:"It records when this page loses focus during a session. It cannot see other apps or tabs."},
-    {view:"squads",selector:'.side-link[data-view="squads"]',title:"Work with friends.",body:"Create a squad or join one using an invite code."},
-    {view:"progress",selector:'.side-link[data-view="progress"]',title:"Your activity appears here.",body:"Progress is based on your own check-ins and completed focus sessions."}
+    {view:"focus",selector:".bh-monitor-card",title:"The focus monitor is optional.",body:"It only counts when this page loses focus during a session. It cannot see other apps or tabs."},
+    {view:"progress",selector:'.side-link[data-view="progress"]',title:"See what you have done.",body:"Your progress comes from your own check-ins and completed focus sessions."}
   ];
   function ensureTour() {
     if ($("#bh-tour")) return;
