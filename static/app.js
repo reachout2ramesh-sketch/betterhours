@@ -164,6 +164,30 @@
     const upNext = openTasks[0];
     const firstSquad = state.squads[0];
     const activeRoom = state.active_room;
+    const squad = state.squads?.[0];
+    const pulse = state.squad_pulse;
+    const mine = pulse?.mine || null;
+    const checkedInToday = pulse?.members?.filter(member => member.checked_in).length || 0;
+    const crewPreview = squad ? `
+      <section class="bh-today-crew">
+        <div class="bh-today-crew-top">
+          <div><div class="bh-today-side-label">WITH YOUR SQUAD</div><h3>${escapeHtml(squad.name)}</h3></div>
+          <button class="bh-today-side-link" data-view-link="squads">Open squad</button>
+        </div>
+        <p class="bh-today-crew-summary">${checkedInToday} of ${pulse?.members?.length || squad.members} checked in today</p>
+        <div class="bh-today-crew-people">${(pulse?.members || []).map(member => `<span class="bh-crew-person ${member.checked_in ? 'is-here' : ''}"><i></i>${escapeHtml(member.name)}${member.is_you ? ' (you)' : ''}</span>`).join('')}</div>
+        <div class="bh-today-crew-plan">
+          <div><small>YOUR PLAN</small><b>${mine ? escapeHtml(mine.intention) : 'Nothing posted yet'}</b></div>
+          <div class="bh-today-crew-actions">
+            <button class="bh-today-secondary-light" data-action="squad-checkin">${mine ? 'Edit plan' : 'Post your plan'}</button>
+            ${mine && !mine.completed ? `<button class="bh-today-secondary-light" data-action="squad-complete" data-checkin-id="${mine.id}">Mark done</button>` : (mine?.completed ? '<span class="bh-crew-done">Done today</span>' : '')}
+          </div>
+        </div>
+      </section>` : `
+      <section class="bh-today-crew bh-today-crew-empty">
+        <div><div class="bh-today-side-label">BETTER WITH YOUR PEOPLE</div><h3>Make a small crew</h3><p>Share what you plan to do, see friends show up, and cheer each other on.</p></div>
+        <div class="bh-today-crew-actions"><button class="bh-today-secondary-light" data-action="create-squad">Create a squad</button><button class="bh-today-side-link" data-action="join-squad">Join with code</button></div>
+      </section>`;
 
     const squadCard = firstSquad
       ? `<section class="bh-today-side-card">
@@ -214,6 +238,8 @@
         </aside>
       </div>
 
+      ${crewPreview}
+
       <div class="bh-today-lower">
         <section class="content-card v3-content-card">
           <div class="content-head"><h3>This week</h3><a href="#" data-view-link="progress">Progress</a></div>
@@ -232,26 +258,87 @@
   }
 
   function renderSquads() {
-    const squad = state.squads[0];
-    const content = squad ? `
-      <div class="squad-layout">
-        <section class="squad-large-card">
-          <div class="squad-banner">
-            <div><h2>${escapeHtml(squad.name)}</h2><p>${squad.members} members</p></div>
-            <div class="invite-box"><small>INVITE CODE</small><b>${escapeHtml(squad.code)}</b></div>
+    const squad = state.squads?.[0];
+    if (!squad) {
+      $('#view-squads').innerHTML = `
+        <div class="page-intro"><div><h1>Squads</h1><p>A small group makes it easier to show up.</p></div></div>
+        <section class="bh-squad-empty">
+          <h2>Start with your people.</h2>
+          <p>Create a private squad and invite friends with a six-character code.</p>
+          <div><button class="button button-ink button-compact" data-action="create-squad">Create a squad</button><button class="button button-outline button-compact" data-action="join-squad">Join with code</button></div>
+        </section>`;
+      return;
+    }
+
+    const pulse = state.squad_pulse || {week_count:0,week_goal:Math.max(3,squad.members*3),members:[],feed:[],mine:null};
+    const mine = pulse.mine;
+    const weekGoal = Math.max(3, Number(pulse.week_goal) || squad.members * 3);
+    const weekCount = Number(pulse.week_count) || 0;
+    const percent = Math.min(100, Math.round(weekCount / weekGoal * 100));
+    const feed = pulse.feed || [];
+    const members = pulse.members || [];
+    const feedMarkup = feed.length ? feed.map(post => `
+      <article class="bh-squad-post">
+        <div class="bh-squad-post-avatar">${escapeHtml(post.initials)}</div>
+        <div class="bh-squad-post-body">
+          <div class="bh-squad-post-meta"><b>${escapeHtml(post.name)}${post.is_you ? ' <span>YOU</span>' : ''}</b><time>${escapeHtml(post.created)}</time></div>
+          <p>${escapeHtml(post.intention)}</p>
+          <div class="bh-squad-post-actions">
+            ${post.completed ? '<span class="bh-crew-done">Done</span>' : '<span class="bh-post-working">Working on it</span>'}
+            ${post.is_you ? '' : `<button type="button" data-action="squad-cheer" data-checkin-id="${post.id}" class="${post.cheered ? 'is-cheered' : ''}">${post.cheered ? 'Cheered' : 'Cheer'} · ${post.cheers}</button>`}
+            ${post.is_you && !post.completed ? `<button type="button" data-action="squad-complete" data-checkin-id="${post.id}">Mark done</button>` : ''}
           </div>
-          <div class="content-head" style="margin:23px 0 9px"><h3>Squad activity</h3></div>
-          ${leaderRows()}
-        </section>
-      </div>` : `
-      <section class="content-card squad-empty-card">
-        <div class="empty-state">No squad yet.</div>
-        <div class="squad-empty-actions">
-          <button class="button button-ink button-compact" data-action="create-squad">Create a squad </button>
-          <button class="button button-outline button-compact" data-action="join-squad">Join with code</button>
         </div>
-      </section>`;
-    $('#view-squads').innerHTML = `<div class="page-intro"><div><h1>Squads</h1></div><div class="page-actions">${squad?'<button class="button button-outline button-compact" data-action="join-squad">Join with code</button>':''}<button class="button button-ink button-compact" data-action="create-squad">＋ Create squad</button></div></div>${content}`;
+      </article>`).join('') : '<div class="bh-squad-feed-empty">No check-ins yet this week. Post what you are working on to get things started.</div>';
+    const memberMarkup = members.map(member => `
+      <div class="bh-squad-member">
+        <div class="bh-squad-post-avatar">${escapeHtml(member.initials)}</div>
+        <div class="bh-squad-member-name"><b>${escapeHtml(member.name)}${member.is_you ? ' (you)' : ''}</b><small>${member.checked_in ? (member.completed ? 'Finished today' : 'Checked in today') : 'Not checked in yet'}</small></div>
+        <i class="${member.completed ? 'is-done' : (member.checked_in ? 'is-here' : '')}"></i>
+      </div>`).join('');
+    const myPlan = mine ? `
+      <div class="bh-my-plan">
+        <div><small>YOUR PLAN FOR TODAY</small><p>${escapeHtml(mine.intention)}</p></div>
+        <div class="bh-my-plan-actions">
+          <button type="button" data-action="squad-checkin">Edit plan</button>
+          ${mine.completed ? '<span class="bh-crew-done">Done today</span>' : `<button type="button" data-action="squad-complete" data-checkin-id="${mine.id}">Mark done</button>`}
+        </div>
+      </div>` : `
+      <div class="bh-my-plan bh-my-plan-empty">
+        <div><small>YOUR PLAN FOR TODAY</small><p>What's one thing you want to get done?</p></div>
+        <button type="button" data-action="squad-checkin">Post today's plan</button>
+      </div>`;
+
+    $('#view-squads').innerHTML = `
+      <div class="page-intro"><div><h1>Squads</h1><p>Make a plan. Let your people know. Cheer them on.</p></div><div class="page-actions"><button class="button button-outline button-compact" data-action="join-squad">Join another</button><button class="button button-ink button-compact" data-action="create-squad">Create squad</button></div></div>
+      <div class="bh-squad-heading">
+        <div><div class="bh-today-side-label">YOUR PRIVATE GROUP</div><h2>${escapeHtml(squad.name)}</h2><p>${squad.members} members</p></div>
+        <div class="bh-squad-invite"><small>INVITE CODE</small><b>${escapeHtml(squad.code)}</b><button type="button" data-action="copy-squad-code">Copy code</button></div>
+      </div>
+      <div class="bh-squad-layout">
+        <div class="bh-squad-main">
+          <section class="bh-squad-checkin-card">
+            <div class="bh-squad-section-head"><div><span>TODAY</span><h3>Show up for one thing.</h3></div><span class="bh-squad-small-count">${mine ? 'PLAN POSTED' : 'NO PLAN YET'}</span></div>
+            ${myPlan}
+          </section>
+          <section class="bh-squad-feed-card">
+            <div class="bh-squad-section-head"><div><span>THE CREW</span><h3>Recent check-ins</h3></div><small>THIS WEEK</small></div>
+            <div class="bh-squad-feed">${feedMarkup}</div>
+          </section>
+        </div>
+        <aside class="bh-squad-aside">
+          <section class="bh-squad-week-card">
+            <div class="bh-today-side-label">THIS WEEK'S CREW GOAL</div>
+            <div class="bh-squad-week-numbers"><b>${weekCount}</b><span>/ ${weekGoal} check-ins</span></div>
+            <div class="bh-squad-week-track"><i style="width:${percent}%"></i></div>
+            <p>Three check-ins per person. No streaks to lose. Just a shared reason to show up.</p>
+          </section>
+          <section class="bh-squad-members-card">
+            <div class="bh-squad-section-head"><div><span>YOUR PEOPLE</span><h3>Today</h3></div><small>${members.filter(m => m.checked_in).length}/${members.length}</small></div>
+            <div class="bh-squad-members">${memberMarkup}</div>
+          </section>
+        </aside>
+      </div>`;
   }
 
   function refreshFocusView() {
@@ -356,6 +443,17 @@
   function showTaskModal(){modal({title:'Add a task',kicker:'',description:'',content:`<form class="modal-form" id="task-form"><label>Task name<input name="title" maxlength="120" placeholder="What would you like to do?" required></label><button class="button button-dark button-full" type="submit">Add task </button></form>`});}
   function showBudgetModal(){modal({title:'Daily goal',kicker:'',description:'Set minutes per day, or 0 to leave it unset.',content:`<form class="modal-form" id="budget-form"><label>Daily goal (minutes)<input type="number" name="budget" min="0" max="1440" step="1" placeholder="e.g. 120" value="${state.user.daily_budget||''}" required></label><small class="form-hint">0 = no daily goal.</small><button class="button button-dark button-full" type="submit">Save my goal </button></form>`});}
   function showSquadModal(join=false){modal({title:join?'Join a squad':'Create a squad',kicker:'',description:'',content:join?`<form class="modal-form" id="join-squad-form"><label>Squad invite code<input name="code" placeholder="e.g. SIDE42" maxlength="6" required></label><button class="button button-dark button-full" type="submit">Join squad </button></form>`:`<form class="modal-form" id="create-squad-form"><label>Squad name<input name="name" placeholder="The Side Quest" maxlength="36" required></label><button class="button button-dark button-full" type="submit">Create squad </button></form>`});}
+  function showSquadCheckinModal(){
+    const current=state?.squad_pulse?.mine;
+    modal({
+      title: current ? "Update today's plan" : "Your plan for today",
+      description: "One thing is enough. Your squad can see this check-in.",
+      content: `<form class="modal-form" id="squad-checkin-form">
+        <label>What are you working on?<input name="intention" type="text" maxlength="140" minlength="2" value="${escapeHtml(current?.intention||'')}" placeholder="e.g. Finish my science revision" required></label>
+        <button class="button button-dark button-full" type="submit">${current ? 'Update plan' : 'Share with squad'}</button>
+      </form>`
+    });
+  }
   function startCountdown(room) {
     clearInterval(timerInterval);
     const clock = $('#focus-clock');
@@ -385,7 +483,34 @@
   }
   async function handleAction(action, target){
     try {
-      if(action==='log')return showLogModal(); if(action==='budget')return showBudgetModal(); if(action==='add-task')return showTaskModal(); if(action==='create-squad')return showSquadModal(false); if(action==='join-squad')return showSquadModal(true);
+      if(action==='log')return showLogModal();
+      if(action==='budget')return showBudgetModal();
+      if(action==='add-task')return showTaskModal();
+      if(action==='create-squad'||action==='join-squad'){
+        if(isDemo){toast('Sign in to create a squad that friends can join.');return;}
+        return showSquadModal(action==='join-squad');
+      }
+      if(action==='squad-checkin'){
+        if(isDemo){toast('Sign in to post a check-in to your squad.');return;}
+        return showSquadCheckinModal();
+      }
+      if(action==='copy-squad-code'){
+        const code=state.squads?.[0]?.code;
+        if(!code)return;
+        try{await navigator.clipboard.writeText(code);toast('Squad code copied.');}
+        catch(error){toast('Select the invite code and copy it.');}
+        return;
+      }
+      if(action==='squad-complete'){
+        if(isDemo)return;
+        await api('/api/squads/checkin/complete',{id:Number(target?.dataset.checkinId)});
+        await refresh();toast('Marked done. Your squad can see it.');return;
+      }
+      if(action==='squad-cheer'){
+        if(isDemo)return;
+        await api('/api/squads/checkin/cheer',{id:Number(target?.dataset.checkinId)});
+        await refresh();return;
+      }
       if (action === 'toggle-attention') {
         const enabled = !attentionEnabled();
         if (!enabled) {
@@ -444,7 +569,7 @@
     flushAttention(true);
   });
   document.addEventListener('submit',async event=>{
-    const form=event.target;if(!form.matches('#log-form,#budget-form,#task-form,#create-squad-form,#join-squad-form,#join-focus-form'))return;event.preventDefault();const data=Object.fromEntries(new FormData(form).entries());
+    const form=event.target;if(!form.matches('#log-form,#budget-form,#task-form,#create-squad-form,#join-squad-form,#join-focus-form,#squad-checkin-form'))return;event.preventDefault();const data=Object.fromEntries(new FormData(form).entries());
     try{
       if(form.id==='log-form'){
         const minutes=Number(data.minutes);if(!Number.isInteger(minutes)||minutes<1||minutes>600)throw new Error('Enter between 1 and 600 minutes.');
@@ -457,6 +582,11 @@
         const title=data.title.trim();if(!title)throw new Error('Add a task name first.');
         if(isDemo){const id=Date.now();state.tasks.unshift({id,title,done:false});saveGuest();}else await api('/api/tasks/create',{title});
         closeModal();await refresh();toast('Task added.');
+      }else if(form.id==='squad-checkin-form'){
+        const intention=(data.intention||'').trim();
+        if(intention.length<2||intention.length>140)throw new Error('Keep your plan between 2 and 140 characters.');
+        await api('/api/squads/checkin',{intention});
+        closeModal();await refresh();toast('Your plan is on the squad board.');
       }else if(form.id==='create-squad-form'){
         const name=data.name.trim();if(name.length<2)throw new Error('Use at least two characters.');let code='LOCAL';if(isDemo){code=Math.random().toString(36).slice(2,8).toUpperCase();updateGuestSquad(name,code);}else{const result=await api('/api/squads/create',{name});code=result.code;}closeModal();await refresh();toast(`Squad ready. Invite code: ${code}`);
       }else if(form.id==='join-squad-form'){
