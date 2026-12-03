@@ -640,3 +640,53 @@ body.marketing-body,body.workspace-body{background:#fff!important;color:var(--bh
 @media(prefers-reduced-motion:no-preference){
   .landing-product-preview{animation:bh-preview-arrive .75s cubic-bezier(.16,1,.3,1) both!important}
 }
+
+
+/* Task-first workspace and shared focus rooms */
+.bh-today-intro>div:first-child>p{margin:7px 0 0;color:#666;font-size:13px}
+.bh-today-layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(245px,.82fr);gap:13px;margin:0 0 14px}
+.bh-today-hero{min-height:310px;padding:clamp(24px,3.8vw,40px);display:flex;flex-direction:column;justify-content:space-between;gap:30px;border:1px solid #080808;border-radius:14px;background-color:#090909;background-image:radial-gradient(rgba(255,255,255,.24) 1px,transparent 1.4px);background-size:14px 14px;color:#fff}
+.bh-today-eyebrow,.bh-today-side-label{font-size:10px;font-weight:700;letter-spacing:.12em;color:#aaa}
+.bh-today-hero h2{max-width:650px;margin:18px 0 10px;color:#fff;font-size:clamp(30px,4vw,48px);line-height:1.04;letter-spacing:-.055em;overflow-wrap:anywhere}
+.bh-today-hero p{max-width:480px;margin:0;color:#d1d1d1;font-size:14px;line-height:1.55}
+.bh-today-actions{display:flex;gap:9px;flex-wrap:wrap}
+.bh-today-primary,.bh-today-secondary{min-height:44px;padding:0 16px;border:1px solid #fff;border-radius:8px;font-size:12px;font-weight:650}
+.bh-today-primary{background:#fff;color:#080808}
+.bh-today-secondary{background:transparent;color:#fff;border-color:#777}
+.bh-today-primary:hover{background:#e9e9e9}
+.bh-today-secondary:hover{background:rgba(255,255,255,.1)}
+.bh-today-task-meta{display:flex;gap:16px;margin-top:18px;color:#aaa;font-size:10px}
+.bh-today-side{display:grid;grid-template-rows:1fr 1fr;gap:12px}
+.bh-today-side-card{min-height:145px;padding:22px;border:1px solid #ddd;border-radius:13px;background:#fff;color:#080808}
+.bh-today-side-card h3{margin:13px 0 6px;font-size:20px;line-height:1.15;letter-spacing:-.035em}
+.bh-today-side-card p{max-width:290px;margin:0 0 12px;color:#666;font-size:12px;line-height:1.5}
+.bh-today-side-link{padding:0;border:0;border-bottom:1px solid #777;background:transparent;color:#111;font-size:11px;font-weight:650}
+.bh-today-week-card strong{display:block;margin:13px 0 4px;font-size:27px;letter-spacing:-.04em}
+.bh-today-lower{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:13px}
+.bh-screen-time-summary{display:flex;gap:36px;margin:14px 0}
+.bh-screen-time-summary>div{display:grid;gap:3px}
+.bh-screen-time-summary b{font-size:21px;letter-spacing:-.035em}
+.bh-screen-time-summary small{font-size:10px;color:#777}
+.bh-screen-time-actions{margin:0 0 10px}
+.bh-screen-time-actions button,.bh-screen-time-card .content-head button{padding:0;border:0;background:transparent;color:#111;font-size:11px;font-weight:650}
+.bh-room-code{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:16px 0;padding:12px;border:1px solid #ddd;border-radius:9px;background:#f7f7f7}
+.bh-room-code code{font-size:22px;font-weight:750;letter-spacing:.16em;color:#080808}
+.bh-room-code button{min-height:34px;padding:0 11px;border:1px solid #111;border-radius:7px;background:#111;color:#fff;font-size:11px;font-weight:650}
+.bh-room-members{margin-top:16px}
+.bh-room-members-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:9px;color:#666;font-size:9px;font-weight:700;letter-spacing:.1em}
+.bh-room-members-head b{color:#111;font-size:12px;letter-spacing:0}
+.bh-room-members ul{display:grid;gap:9px;margin:0;padding:0;list-style:none}
+.bh-room-members li{display:flex;align-items:center;gap:8px;min-width:0}
+.bh-member-dot{width:7px;height:7px;flex:0 0 7px;border-radius:50%;background:#111}
+.bh-member-dot.is-done{background:#888}
+.bh-member-dot.is-left{background:#ccc}
+.bh-member-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#111;font-size:12px;font-weight:600}
+.bh-member-status{margin-left:auto;color:#777;font-size:10px}
+.bh-room-members>p{margin:0;color:#777;font-size:11px;line-height:1.5}
+.bh-focus-kicker{margin-bottom:10px;color:#666;font-size:10px;font-weight:700;letter-spacing:.12em}
+.bh-focus-fields{grid-template-columns:1fr 125px}
+.bh-focus-fields label{font-size:11px}
+.bh-focus-card h2{max-width:560px}
+.bh-focus-aside p{font-size:12px;line-height:1.55}
+@media(max-width:900px){.bh-today-layout{grid-template-columns:1fr}.bh-today-side{grid-template-columns:1fr 1fr}.bh-today-lower{grid-template-columns:1fr}}
+@media(max-width:620px){.bh-today-hero{min-height:285px;padding:23px}.bh-today-side{grid-template-columns:1fr}.bh-today-side-card{min-height:125px;padding:18px}.bh-focus-fields{grid-template-columns:1fr}.bh-room-code code{font-size:19px}}
