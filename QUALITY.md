@@ -4,7 +4,7 @@ This file is the project-specific source of truth for design and interface copy.
 
 ## What this product does
 
-Better Hours lets people log screen time manually, set a daily limit, use a focus timer, and spend focus sessions with friends in private squads. The product should be understandable without reading a long explanation.
+Better Hours helps people choose a task, start a shared focus room, and work alongside friends in private squads. Manual screen-time check-ins and personal progress are supporting tools, not the main event. The product should be understandable without reading a long explanation.
 
 ## Audience and character
 
@@ -33,7 +33,7 @@ Better Hours lets people log screen time manually, set a daily limit, use a focu
 - Signature detail: the dot motif. Use it sparingly in one or two places that help identify the product. Do not put dot grids behind every section or use pulsing dots as decoration.
 - Use the system sans-serif stack for a familiar, fast, platform-native feel. Keep typefaces to two at most when there is a clear reason.
 - Prefer whitespace and alignment over extra cards, borders, shadows, glows, and gradients.
-- Keep navigation and the primary action obvious. The Focus room and Squads are key parts of the product and should remain easy to find.
+- Keep navigation and the primary action obvious. Tasks, shared Focus rooms and Squads form the main loop: choose something, invite someone, focus, then see what you finished.
 - Do not replace one template aesthetic with another. Avoid applying a serif/cream/terracotta look just because it is trending.
 - Motion should help orientation or feedback. Use short, specific transitions. No constant floating, pulsing, or auto-scrolling.
 - Respect `prefers-reduced-motion`.
