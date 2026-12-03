@@ -36,8 +36,9 @@ class BetterHoursTests(unittest.TestCase):
     def test_landing_copy_is_short_and_product_specific(self):
         response = self.client.get('/')
         self.assertEqual(response.status_code, 200)
-        self.assertIn(b'Log your screen time.', response.data)
-        self.assertIn(b'Focus with friends.', response.data)
+        self.assertIn(b'Pick one thing.', response.data)
+        self.assertIn(b'Focus together.', response.data)
+        self.assertIn(b'Example focus room', response.data)
         self.assertNotIn('—'.encode(), response.data)
         self.assertNotIn(b'Unlock your potential', response.data)
 
