@@ -181,6 +181,20 @@ class BetterHoursTests(unittest.TestCase):
         self.assertEqual(attention["switches_today"], 0)
         self.assertEqual(attention["away_seconds_today"], 0)
 
+    def test_focus_room_exposes_invite_code_and_member_presence(self):
+        self.signup()
+        started = self.client.post("/api/focus/start", json={"duration": 25, "title": "Science notes"}, headers={"X-CSRF-Token": "test-token"})
+        self.assertEqual(started.status_code, 200)
+        code = started.get_json()["code"]
+        status = self.client.get(f"/api/focus/{code}")
+        self.assertEqual(status.status_code, 200)
+        payload = status.get_json()
+        self.assertEqual(payload["code"], code)
+        self.assertEqual(payload["title"], "Science notes")
+        self.assertEqual(payload["status"], "active")
+        self.assertEqual(payload["members"][0]["name"], "Taylor")
+        self.assertFalse(payload["members"][0]["completed"])
+
     def test_focus_room_duration_validation(self):
         self.signup()
         response = self.client.post("/api/focus/start", json={"duration":0}, headers={"X-CSRF-Token":"test-token"})
