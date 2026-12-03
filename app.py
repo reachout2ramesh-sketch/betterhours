@@ -696,9 +696,9 @@ def api_squad_checkin():
     if error:
         return error
     data = request.get_json(silent=True) or {}
-    intention = str(data.get("intention", "")).strip()[:140]
-    if len(intention) < 2:
-        return jsonify({"error": "Write at least two characters for your plan."}), 400
+    intention = str(data.get("intention", "")).strip()
+    if len(intention) < 2 or len(intention) > 140:
+        return jsonify({"error": "Keep your plan between 2 and 140 characters."}), 400
     with connect_db() as db:
         squad_id = get_primary_squad_id(db, user["id"])
         if squad_id is None:
