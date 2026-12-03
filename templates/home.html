@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#ffffff">
-  <meta name="description" content="Log screen time, use a focus timer, and work alongside friends.">
-  <title>Better Hours | Log time. Focus together.</title>
+  <meta name="description" content="Choose a task, open a shared focus room, and work alongside friends.">
+  <title>Better Hours | Pick a task. Focus together.</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='refresh.css') }}">
   <script defer src="{{ url_for('static', filename='analytics.js') }}"></script>
@@ -35,8 +35,8 @@
       <section class="landing-hero" id="top">
         <div class="landing-hero-inner">
           <div class="landing-hero-copy">
-            <h1>Log your screen time.<br>Focus with friends.</h1>
-            <p class="landing-lede">Manual check-ins, a focus timer, and private squads.</p>
+            <h1>Pick one thing.<br>Focus together.</h1>
+            <p class="landing-lede">Make a plan, open a room, and bring a friend along.</p>
             <div class="landing-hero-actions">
               <a class="landing-cta" href="{{ url_for('start') }}">Get started</a>
               <a class="landing-secondary" href="#features">See features</a>
@@ -45,13 +45,15 @@
 
           <div class="landing-product-preview" aria-label="Focus timer preview">
             <div class="preview-window-body">
-              <div class="preview-overline"><span>Focus room</span><span class="preview-ready">Ready</span></div>
-              <div class="preview-timer">00:00</div>
-              <div class="preview-caption">Set a timer and start.</div>
-              <a class="preview-start" href="{{ url_for('start') }}">Open focus room</a>
+              <div class="preview-overline"><span>Example focus room</span><span class="preview-ready">Ready</span></div>
+              <div class="bh-preview-task-label">WORKING ON</div>
+              <div class="bh-preview-task">Finish science notes</div>
+              <div class="preview-timer">25:00</div>
+              <div class="preview-caption">One task. A room you can share.</div>
+              <a class="preview-start" href="{{ url_for('start') }}">Start a session</a>
             </div>
             <div class="preview-squad-row" id="squads">
-              <div><small>Squads</small><b>Invite friends with a code.</b></div>
+              <div><small>Bring someone along</small><b>Share the room code. Focus at the same time.</b></div>
               <div class="preview-squad-dots" aria-hidden="true"><i></i><i></i><i></i><span>+</span></div>
             </div>
           </div>
@@ -65,18 +67,18 @@
         <div class="landing-feature-grid">
           <article class="landing-feature feature-one">
             
-            <h3>Log time</h3>
-            <p>Add minutes by category. Nothing is tracked automatically.</p>
+            <h3>Choose a task</h3>
+            <p>Keep the next thing you need to do in one place.</p>
           </article>
           <article class="landing-feature feature-two">
             
-            <h3>Focus together</h3>
-            <p>Start a room and share the code with a friend.</p>
+            <h3>Start a room</h3>
+            <p>Open a focus session and invite a friend with a code.</p>
           </article>
           <article class="landing-feature feature-three">
             
-            <h3>Create a squad</h3>
-            <p>Make a private group and invite people to join.</p>
+            <h3>Keep your people close</h3>
+            <p>Make a private squad and build a routine together.</p>
           </article>
         </div>
       </section>
@@ -87,7 +89,7 @@
         <span class="landing-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
         <span>better<span>hours</span></span>
       </a>
-      <span>Manual logs, focus rooms and squads.</span>
+      <span>Tasks, shared focus rooms and private squads.</span>
       <a href="{{ url_for('start') }}">Get started</a>
     </footer>
   </div>
