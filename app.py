@@ -72,6 +72,25 @@ def init_db() -> None:
                 joined_at INTEGER NOT NULL,
                 PRIMARY KEY (squad_id, user_id)
             );
+            CREATE TABLE IF NOT EXISTS squad_checkins (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                squad_id INTEGER NOT NULL REFERENCES squads(id) ON DELETE CASCADE,
+                user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                log_date TEXT NOT NULL,
+                intention TEXT NOT NULL CHECK(length(intention) BETWEEN 1 AND 140),
+                completed INTEGER NOT NULL DEFAULT 0,
+                created_at INTEGER NOT NULL,
+                updated_at INTEGER NOT NULL,
+                UNIQUE(squad_id, user_id, log_date)
+            );
+            CREATE INDEX IF NOT EXISTS idx_squad_checkins_squad_date
+                ON squad_checkins(squad_id, log_date, created_at);
+            CREATE TABLE IF NOT EXISTS squad_cheers (
+                checkin_id INTEGER NOT NULL REFERENCES squad_checkins(id) ON DELETE CASCADE,
+                user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                created_at INTEGER NOT NULL,
+                PRIMARY KEY (checkin_id, user_id)
+            );
             CREATE TABLE IF NOT EXISTS focus_rooms (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 code TEXT NOT NULL UNIQUE,
@@ -420,7 +439,7 @@ def api_overview():
     user = get_user()
     if not user:
         if session.get("demo"):
-            return jsonify({"demo": True, "user": {"username": "Guest", "daily_budget": 0, "tutorial_completed": bool(session.get("tutorial_completed", False))}, "today": {"used": 0, "remaining": None}, "week": [0, 0, 0, 0, 0, 0, 0], "categories": [], "logs": [], "tasks": [], "squads": [], "leaderboard": [], "active_room": None, "weekly_focus": 0, "attention": {"enabled": False, "switches_today": 0, "away_seconds_today": 0}})
+            return jsonify({"demo": True, "user": {"username": "Guest", "daily_budget": 0, "tutorial_completed": bool(session.get("tutorial_completed", False))}, "today": {"used": 0, "remaining": None}, "week": [0, 0, 0, 0, 0, 0, 0], "categories": [], "logs": [], "tasks": [], "squads": [], "squad_pulse": None, "leaderboard": [], "active_room": None, "weekly_focus": 0, "attention": {"enabled": False, "switches_today": 0, "away_seconds_today": 0}})
         return jsonify({"error": "Sign in or open the demo."}), 401
 
     uid = user["id"]
@@ -439,8 +458,9 @@ def api_overview():
                               JOIN squad_members sm2 ON sm2.squad_id=s.id
                               WHERE sm.user_id=? GROUP BY s.id ORDER BY s.created_at DESC""", (uid, uid)).fetchall()
         leaderboard = []
+        squad_pulse = None
         if squads:
-            squad_id = squads[0]["id"]
+            squad_id = int(squads[0]["id"])
             members = db.execute("""SELECT u.id,u.username,u.daily_budget,COALESCE(SUM(CASE WHEN l.log_date=? THEN l.minutes ELSE 0 END),0) minutes
                                     FROM squad_members sm JOIN users u ON u.id=sm.user_id
                                     LEFT JOIN usage_logs l ON l.user_id=u.id
@@ -448,9 +468,55 @@ def api_overview():
             for member in members:
                 mins = int(member["minutes"])
                 budget = int(member["daily_budget"])
-                # A friendly progress score rewards staying within a self-chosen budget.
                 adherence = max(0, min(100, round((1 - max(0, mins-budget) / max(budget, 1)) * 100)))
                 leaderboard.append({"name": member["username"], "initials": member["username"][:1].upper(), "minutes": mins, "budget": budget, "points": adherence * 2, "you": member["id"] == uid})
+
+            week_start = (date.fromisoformat(today) - timedelta(days=date.fromisoformat(today).weekday())).isoformat()
+            squad_members = db.execute("""SELECT u.id,u.username,c.id checkin_id,c.intention,c.completed
+                                          FROM squad_members sm
+                                          JOIN users u ON u.id=sm.user_id
+                                          LEFT JOIN squad_checkins c
+                                            ON c.squad_id=sm.squad_id AND c.user_id=sm.user_id AND c.log_date=?
+                                          WHERE sm.squad_id=?
+                                          ORDER BY CASE WHEN sm.user_id=? THEN 0 ELSE 1 END, u.username COLLATE NOCASE""",
+                                       (today, squad_id, uid)).fetchall()
+            my_row = db.execute("""SELECT id,intention,completed,created_at
+                                   FROM squad_checkins WHERE squad_id=? AND user_id=? AND log_date=?""",
+                                (squad_id, uid, today)).fetchone()
+            feed_rows = db.execute("""SELECT c.id,c.user_id,c.intention,c.completed,c.log_date,c.created_at,u.username,
+                                              (SELECT COUNT(*) FROM squad_cheers sc WHERE sc.checkin_id=c.id) cheer_count,
+                                              EXISTS(SELECT 1 FROM squad_cheers sc WHERE sc.checkin_id=c.id AND sc.user_id=?) cheered
+                                       FROM squad_checkins c JOIN users u ON u.id=c.user_id
+                                       WHERE c.squad_id=? AND c.log_date>=?
+                                       ORDER BY c.created_at DESC,c.id DESC LIMIT 20""",
+                                    (uid, squad_id, week_start)).fetchall()
+            week_count = db.execute("SELECT COUNT(*) FROM squad_checkins WHERE squad_id=? AND log_date>=?",
+                                    (squad_id, week_start)).fetchone()[0]
+            squad_pulse = {
+                "squad_id": squad_id,
+                "week_count": int(week_count),
+                "week_goal": max(3, len(squad_members) * 3),
+                "mine": ({"id": int(my_row["id"]), "intention": my_row["intention"], "completed": bool(my_row["completed"])} if my_row else None),
+                "members": [{
+                    "name": row["username"],
+                    "initials": row["username"][:1].upper(),
+                    "is_you": int(row["id"]) == uid,
+                    "checked_in": row["checkin_id"] is not None,
+                    "completed": bool(row["completed"]) if row["checkin_id"] is not None else False,
+                    "intention": row["intention"] or "",
+                } for row in squad_members],
+                "feed": [{
+                    "id": int(row["id"]),
+                    "name": row["username"],
+                    "initials": row["username"][:1].upper(),
+                    "intention": row["intention"],
+                    "completed": bool(row["completed"]),
+                    "is_you": int(row["user_id"]) == uid,
+                    "cheers": int(row["cheer_count"]),
+                    "cheered": bool(row["cheered"]),
+                    "created": datetime.fromtimestamp(row["created_at"]).astimezone().strftime("%a · %I:%M %p").lstrip("0"),
+                } for row in feed_rows],
+            }
         focus = db.execute("""SELECT COALESCE(SUM(r.duration_minutes),0) n FROM focus_participants p
                               JOIN focus_rooms r ON r.id=p.room_id
                               WHERE p.user_id=? AND p.completed_at IS NOT NULL AND p.completed_at>=?""", (uid, int(time.time())-7*86400)).fetchone()["n"]
@@ -468,7 +534,8 @@ def api_overview():
         "categories": [{"name": r["category"], "minutes": int(r["minutes"])} for r in categories],
         "logs": [{"category": r["category"], "minutes": r["minutes"], "note": r["note"], "created": datetime.fromtimestamp(r["created_at"]).astimezone().strftime("Today · %I:%M %p").lstrip("0")} for r in logs],
         "tasks": [{"id": int(r["id"]), "title": r["title"], "done": bool(r["done"])} for r in tasks],
-        "squads": [{"name": r["name"], "code": r["invite_code"], "members": r["members"], "is_owner": bool(r["is_owner"])} for r in squads],
+        "squads": [{"id": int(r["id"]), "name": r["name"], "code": r["invite_code"], "members": r["members"], "is_owner": bool(r["is_owner"])} for r in squads],
+        "squad_pulse": squad_pulse,
         "leaderboard": sorted(leaderboard, key=lambda x: (-x["points"], x["minutes"])),
         "active_room": dict(active) if active else None,
         "weekly_focus": int(focus),
@@ -614,6 +681,86 @@ def api_squad_join():
             return jsonify({"error": "That invite code wasn't found."}), 404
         db.execute("INSERT OR IGNORE INTO squad_members(squad_id,user_id,joined_at) VALUES(?,?,?)", (squad["id"], user["id"], now_ts()))
     return jsonify({"ok": True, "name": squad["name"]})
+
+
+def get_primary_squad_id(db: sqlite3.Connection, user_id: int) -> int | None:
+    row = db.execute("""SELECT s.id FROM squads s
+                        JOIN squad_members sm ON sm.squad_id=s.id
+                        WHERE sm.user_id=? ORDER BY s.created_at DESC LIMIT 1""", (user_id,)).fetchone()
+    return int(row["id"]) if row else None
+
+
+@app.post("/api/squads/checkin")
+def api_squad_checkin():
+    user, error = require_user()
+    if error:
+        return error
+    data = request.get_json(silent=True) or {}
+    intention = str(data.get("intention", "")).strip()[:140]
+    if len(intention) < 2:
+        return jsonify({"error": "Write at least two characters for your plan."}), 400
+    with connect_db() as db:
+        squad_id = get_primary_squad_id(db, user["id"])
+        if squad_id is None:
+            return jsonify({"error": "Join a squad before posting a check-in."}), 409
+        timestamp = now_ts()
+        db.execute("""INSERT INTO squad_checkins(squad_id,user_id,log_date,intention,completed,created_at,updated_at)
+                      VALUES(?,?,?,?,0,?,?)
+                      ON CONFLICT(squad_id,user_id,log_date) DO UPDATE SET
+                        intention=excluded.intention,completed=0,updated_at=excluded.updated_at""",
+                   (squad_id, user["id"], today_key(), intention, timestamp, timestamp))
+        row = db.execute("SELECT id FROM squad_checkins WHERE squad_id=? AND user_id=? AND log_date=?",
+                         (squad_id, user["id"], today_key())).fetchone()
+    return jsonify({"ok": True, "id": int(row["id"])})
+
+
+@app.post("/api/squads/checkin/complete")
+def api_squad_checkin_complete():
+    user, error = require_user()
+    if error:
+        return error
+    data = request.get_json(silent=True) or {}
+    try:
+        checkin_id = int(data.get("id", 0))
+    except (TypeError, ValueError):
+        return jsonify({"error": "Choose a valid check-in."}), 400
+    with connect_db() as db:
+        cursor = db.execute("""UPDATE squad_checkins SET completed=1,updated_at=?
+                               WHERE id=? AND user_id=? AND log_date=?""",
+                            (now_ts(), checkin_id, user["id"], today_key()))
+        if cursor.rowcount == 0:
+            return jsonify({"error": "Today's check-in wasn't found."}), 404
+    return jsonify({"ok": True, "completed": True})
+
+
+@app.post("/api/squads/checkin/cheer")
+def api_squad_checkin_cheer():
+    user, error = require_user()
+    if error:
+        return error
+    data = request.get_json(silent=True) or {}
+    try:
+        checkin_id = int(data.get("id", 0))
+    except (TypeError, ValueError):
+        return jsonify({"error": "Choose a valid check-in."}), 400
+    with connect_db() as db:
+        checkin = db.execute("""SELECT c.id,c.user_id,c.squad_id FROM squad_checkins c
+                                JOIN squad_members sm ON sm.squad_id=c.squad_id AND sm.user_id=?
+                                WHERE c.id=?""", (user["id"], checkin_id)).fetchone()
+        if not checkin:
+            return jsonify({"error": "That check-in isn't available to your squad."}), 404
+        if int(checkin["user_id"]) == int(user["id"]):
+            return jsonify({"error": "You can't cheer your own check-in."}), 400
+        existing = db.execute("SELECT 1 FROM squad_cheers WHERE checkin_id=? AND user_id=?",
+                              (checkin_id, user["id"])).fetchone()
+        if existing:
+            db.execute("DELETE FROM squad_cheers WHERE checkin_id=? AND user_id=?", (checkin_id, user["id"]))
+            cheered = False
+        else:
+            db.execute("INSERT INTO squad_cheers(checkin_id,user_id,created_at) VALUES(?,?,?)",
+                       (checkin_id, user["id"], now_ts()))
+            cheered = True
+    return jsonify({"ok": True, "cheered": cheered})
 
 
 def make_room_code(db: sqlite3.Connection) -> str:
