@@ -108,6 +108,10 @@ node --check static/motion.js
 Original Better Hours project code. External repositories listed as design/engineering references remain under their own licenses; their source code and proprietary assets are not bundled here.
 
 
+## Product research
+
+The product direction and competitor review notes are in [PRODUCT_RESEARCH.md](PRODUCT_RESEARCH.md).
+
 ## Design and copy quality
 
 Project-specific direction: [QUALITY.md](QUALITY.md).
