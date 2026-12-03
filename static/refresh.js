@@ -11,7 +11,7 @@
     if (!response.ok) throw new Error(data.error || "Something went through. Please try again.");
     return data;
   };
-  let focusRoom = null, timerId = null, soundContext = null, soundMaster = null;
+  let focusRoom = null, timerId = null, roomPollId = null, soundContext = null, soundMaster = null;
   let cachedOverview = {attention:{enabled:false,switches_today:0,away_seconds_today:0},active_room:null};
   let soundNodes = [], soundLoop = null, activeSound = "", soundPlaying = false, volume = 0.32;
   let tourIndex = 0, focusRenderSeq = 0;
@@ -19,7 +19,7 @@
     {view:"overview",selector:'.side-link[data-view="overview"]',title:"Start here.",body:"Your workspace is empty until you add something. Nothing is pre-filled."},
     {view:"overview",selector:".v3-hero-panel",title:"Set a daily limit.",body:"Choose a target, or leave it unset. You can change it later."},
     {view:"tasks",selector:'.side-link[data-view="tasks"]',title:"Keep a task list.",body:"Add the things you want to remember. Cross them off when they're done."},
-    {view:"focus",selector:".bh-focus-card",title:"Start a focus session.",body:"Set the length and an optional task. The timer starts only when you press Start."},
+    {view:"focus",selector:".bh-focus-card",title:"Start a shared session.",body:"Choose a task, start a room, and share its code so a friend can join."},
     {view:"focus",selector:".bh-sound-card",title:"Add background sound.",body:"Choose a sound when it helps. Playback is always manual."},
     {view:"focus",selector:".bh-monitor-card",title:"The focus monitor is optional.",body:"It records when this page loses focus during a session. It cannot see other apps or tabs."},
     {view:"squads",selector:'.side-link[data-view="squads"]',title:"Work with friends.",body:"Create a squad or join one using an invite code."},
@@ -93,7 +93,6 @@
     const awayText=(seconds)=>{const total=Math.max(0,Number(seconds)||0),mins=Math.floor(total/60),rest=total%60;return mins?(`${mins}m ${rest}s`):(`${rest}s`);};
     const monitorMarkup=`<section class="bh-monitor-card">
       <div class="bh-monitor-copy">
-        
         <h3>Focus monitor</h3>
         <p>Counts when this page loses focus during a session. It cannot see other apps or tabs.</p>
         <div class="bh-monitor-totals">
@@ -108,11 +107,17 @@
     </section>`;
     const clock=active ? timeText(Math.max(0,active.startedAt+active.duration*60-Date.now()/1000)) : "00:00";
     const timer=active
-      ? '<h2>'+escapeHtml(active.title||"Focus session")+'</h2><div class="bh-focus-clock" id="bh-focus-clock" aria-live="off">'+clock+'</div><button class="bh-focus-secondary" id="bh-focus-end" type="button">End session</button>'
-      : '<h2>Focus timer</h2><div class="bh-focus-clock" id="bh-focus-clock">00:00</div><div class="bh-focus-fields"><label>Minutes<input id="bh-focus-minutes" type="number" min="1" max="600" step="1" inputmode="numeric" placeholder="25"></label><label>Task <span>(optional)</span><input id="bh-focus-title" type="text" maxlength="48" placeholder="e.g. Science notes"></label></div><button class="bh-focus-primary" id="bh-focus-start" type="button">Start focus</button>';
+      ? '<div class="bh-focus-kicker">SESSION IN PROGRESS</div><h2>'+escapeHtml(active.title||"Focus session")+'</h2><div class="bh-focus-clock" id="bh-focus-clock" aria-live="off">'+clock+'</div><button class="bh-focus-secondary" id="bh-focus-end" type="button">End session</button>'
+      : '<div class="bh-focus-kicker">MAKE A LITTLE SPACE</div><h2>Start with one task</h2><div class="bh-focus-fields"><label>What are you working on?<input id="bh-focus-title" type="text" maxlength="48" placeholder="e.g. Finish science notes"></label><label>Minutes<input id="bh-focus-minutes" type="number" min="1" max="600" step="1" inputmode="numeric" placeholder="25"></label></div><button class="bh-focus-primary" id="bh-focus-start" type="button">Start session</button>';
+    const invitePanel = active
+      ? (demo
+        ? '<aside class="bh-focus-aside"><h3>Just your session</h3><p>Guest sessions stay on this browser. Sign in to create a room you can share with friends.</p></aside>'
+        : '<aside class="bh-focus-aside"><h3>Bring someone in</h3><p>Share this code. Friends can join while your session is running.</p><div class="bh-room-code"><code>'+escapeHtml(active.code||"")+'</code><button id="bh-copy-room" type="button">Copy code</button></div><div class="bh-room-members" id="bh-room-members" aria-live="polite"><p>Checking who is here...</p></div></aside>')
+      : '<aside class="bh-focus-aside"><h3>Joining a friend?</h3><p>Enter the room code they shared with you.</p><form id="bh-focus-join"><label>Room code<input name="code" maxlength="6" placeholder="6-character code" autocomplete="off" required></label><button type="submit">Join room</button></form></aside>';
     const sounds=[["white","White noise"],["pink","Pink noise"],["brown","Brown noise"],["rain","Rain"],["lofi","Lo-fi"]];
-    return '<div class="bh-focus-refresh"><div class="bh-focus-heading"><div><h1>Focus room</h1></div></div><div class="bh-focus-grid"><section class="bh-focus-card">'+timer+'</section><aside class="bh-focus-aside"><h3>Join a room</h3><form id="bh-focus-join"><label>Room code<input name="code" maxlength="6" placeholder="6-character code" autocomplete="off" required></label><button type="submit">Join room</button></form></aside></div><section class="bh-sound-card"><div class="bh-sound-heading"><div><h3>Sound</h3></div><span class="bh-sound-status" id="bh-sound-status">READY</span></div><div class="bh-sound-grid">'+sounds.map(s=>'<button type="button" class="bh-sound-choice '+(activeSound===s[0]&&soundPlaying?'active':'')+'" data-bh-sound="'+s[0]+'"><span class="bh-sound-label"><b>'+s[1]+'</b></span><i>'+(activeSound===s[0]&&soundPlaying?'Playing':'Play')+'</i></button>').join("")+'</div><div class="bh-sound-controls"><label>Volume <input id="bh-sound-volume" type="range" min="0" max="100" value="'+Math.round(volume*100)+'"></label><span id="bh-sound-now">Nothing playing</span><button id="bh-sound-toggle" type="button" '+(activeSound?'':'disabled')+'>'+(soundPlaying?'Pause':'Resume')+'</button><button id="bh-sound-stop" type="button" '+(activeSound?'':'disabled')+'>Stop</button></div></section>'+monitorMarkup+'</div>';
+    return '<div class="bh-focus-refresh"><div class="bh-focus-heading"><div><h1>Focus room</h1></div></div><div class="bh-focus-grid"><section class="bh-focus-card">'+timer+'</section>'+invitePanel+'</div><section class="bh-sound-card"><div class="bh-sound-heading"><div><h3>Sound</h3></div><span class="bh-sound-status" id="bh-sound-status">READY</span></div><div class="bh-sound-grid">'+sounds.map(s=>'<button type="button" class="bh-sound-choice '+(activeSound===s[0]&&soundPlaying?'active':'')+'" data-bh-sound="'+s[0]+'"><span class="bh-sound-label"><b>'+s[1]+'</b></span><i>'+(activeSound===s[0]&&soundPlaying?'Playing':'Play')+'</i></button>').join("")+'</div><div class="bh-sound-controls"><label>Volume <input id="bh-sound-volume" type="range" min="0" max="100" value="'+Math.round(volume*100)+'"></label><span id="bh-sound-now">Nothing playing</span><button id="bh-sound-toggle" type="button" '+(activeSound?'':'disabled')+'>'+(soundPlaying?'Pause':'Resume')+'</button><button id="bh-sound-stop" type="button" '+(activeSound?'':'disabled')+'>Stop</button></div></section>'+monitorMarkup+'</div>';
   }
+
   async function fetchActiveRoom() {
     if(demo)return null;
     try {
@@ -120,6 +125,32 @@
       const r=data.active_room;
       return r ? {code:r.code,title:r.title,duration:Number(r.duration_minutes),startedAt:Number(r.started_at),completed:false} : null;
     } catch { return null; }
+  }
+  async function refreshRoomMembers() {
+    const container=$("#bh-room-members");
+    if(!container || !focusRoom || demo)return;
+    try {
+      const room=await api("/api/focus/"+encodeURIComponent(focusRoom.code));
+      const members=Array.isArray(room.members)?room.members:[];
+      container.innerHTML='<div class="bh-room-members-head"><span>IN THIS ROOM</span><b>'+members.length+'</b></div>'+
+        (members.length
+          ? '<ul>'+members.map(member=>{
+              const status=member.completed?'Finished':(member.left_early?'Left':'Focusing');
+              const cls=member.completed?'is-done':(member.left_early?'is-left':'is-here');
+              return '<li><span class="bh-member-dot '+cls+'"></span><span class="bh-member-name">'+escapeHtml(member.name)+'</span><span class="bh-member-status">'+status+'</span></li>';
+            }).join('')+'</ul>'
+          : '<p>No one is here yet. Share the code to invite someone.</p>');
+    } catch(e) {
+      container.innerHTML='<p>Room members could not be refreshed.</p>';
+    }
+  }
+  function startRoomPolling() {
+    clearInterval(roomPollId);
+    roomPollId=null;
+    if(focusRoom && !demo) {
+      refreshRoomMembers();
+      roomPollId=setInterval(refreshRoomMembers,7000);
+    }
   }
   function renderFocus() {
     const seq=++focusRenderSeq;
@@ -132,6 +163,7 @@
     window.BH_CUSTOM_FOCUS_ACTIVE=Boolean(active && !active.completed);
     panel.innerHTML=buildFocusMarkup(active,overview.attention||{enabled:false,switches_today:0,away_seconds_today:0});
     if(active)startClock();
+    startRoomPolling();
     updateSoundDock();
   }
   function startClock() {
@@ -146,7 +178,7 @@
   }
   async function completeFocus() {
     if(!focusRoom)return;
-    const room=focusRoom; focusRoom=null;
+    const room=focusRoom; focusRoom=null;clearInterval(roomPollId);roomPollId=null;
     if(!demo){try{await api("/api/focus/complete",{code:room.code});}catch(e){toast(e.message);}}
     renderFocus(); toast("Session complete.");
   }
@@ -162,7 +194,7 @@
   }
   async function endFocus() {
     if(!focusRoom)return;
-    const room=focusRoom;focusRoom=null;clearInterval(timerId);
+    const room=focusRoom;focusRoom=null;clearInterval(timerId);clearInterval(roomPollId);roomPollId=null;
     if(!demo){try{await api("/api/focus/leave",{code:room.code});}catch(e){toast(e.message);}}
     renderFocus();toast("Session ended.");
   }
@@ -225,6 +257,13 @@
     const t=e.target.closest("#bh-tour-replay,#bh-settings-tour,[data-tour-replay]");if(t){showTour();return;}
     const start=e.target.closest("#bh-focus-start");if(start){await startFocus();return;}
     const end=e.target.closest("#bh-focus-end");if(end){await endFocus();return;}
+    const copyRoom=e.target.closest("#bh-copy-room");if(copyRoom){
+      const code=focusRoom?.code||"";
+      if(!code)return;
+      try{await navigator.clipboard.writeText(code);toast("Room code copied.");}
+      catch(e){toast("Select the room code and copy it.");}
+      return;
+    }
     const sound=e.target.closest("[data-bh-sound]");if(sound){if(activeSound===sound.dataset.bhSound&&soundPlaying)stopSound();else await playSound(sound.dataset.bhSound);updateSoundControls();return;}
     if(e.target.closest("#bh-sound-toggle,#bh-dock-toggle")){await toggleSound();return;}
     if(e.target.closest("#bh-sound-stop,#bh-dock-stop")){stopSound();return;}
@@ -259,7 +298,7 @@
   }
   window.BH_SET_VIEW = (view) => {
     if(view==="focus") renderFocus();
-    else focusRenderSeq++;
+    else {focusRenderSeq++;clearInterval(roomPollId);roomPollId=null;}
   };
   document.addEventListener("click",e=>{
     const monitor=e.target.closest("[data-bh-monitor]");
