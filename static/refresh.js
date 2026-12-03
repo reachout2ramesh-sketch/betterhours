@@ -135,7 +135,7 @@
       container.innerHTML='<div class="bh-room-members-head"><span>IN THIS ROOM</span><b>'+members.length+'</b></div>'+
         (members.length
           ? '<ul>'+members.map(member=>{
-              const status=member.completed?'Finished':(member.left_early?'Left':'Focusing');
+              const status=member.completed?'Finished':(member.left_early?'Left':'In room');
               const cls=member.completed?'is-done':(member.left_early?'is-left':'is-here');
               return '<li><span class="bh-member-dot '+cls+'"></span><span class="bh-member-name">'+escapeHtml(member.name)+'</span><span class="bh-member-status">'+status+'</span></li>';
             }).join('')+'</ul>'
