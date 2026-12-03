@@ -18,7 +18,7 @@
   const tourSlides = [
     {view:"overview",selector:".bh-today-hero",title:"Start with one thing.",body:"Your next task lives here. Add it to your list, then take it into a focus room."},
     {view:"tasks",selector:'.side-link[data-view="tasks"]',title:"Keep track of the next steps.",body:"Add tasks and tick them off as you finish. Keep the list small enough to use."},
-    {view:"squads",selector:'.side-link[data-view="squads"]',title:"Make a daily plan with your squad.",body:"Post one small intention, mark it done, and cheer your friends on. No streak to lose."},
+    {view:"squads",selector:".bh-squad-empty, .bh-squad-checkin-card",title:"Make a daily plan with your squad.",body:"Post one small intention, mark it done, and cheer your friends on. No streak to lose."},
     {view:"focus",selector:".bh-focus-card",title:"Work alongside a friend.",body:"Start a session and share the room code. Your friend can join while it is running."},
     {view:"focus",selector:".bh-sound-card",title:"Add background sound.",body:"Choose a sound when it helps. Playback is always manual."},
     {view:"focus",selector:".bh-monitor-card",title:"The focus monitor is optional.",body:"It only counts when this page loses focus during a session. It cannot see other apps or tabs."},
