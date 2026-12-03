@@ -195,6 +195,67 @@ class BetterHoursTests(unittest.TestCase):
         self.assertEqual(payload["members"][0]["name"], "Taylor")
         self.assertFalse(payload["members"][0]["completed"])
 
+    def test_squad_checkin_feed_cheers_and_completion(self):
+        self.signup()
+        created = self.client.post("/api/squads/create", json={"name":"Study Crew"}, headers={"X-CSRF-Token":"test-token"})
+        self.assertEqual(created.status_code, 200)
+        code = created.get_json()["code"]
+
+        second = app.test_client()
+        second.post("/register", data={
+            "username":"Jordan", "email":"jordan@example.com", "password":"safe-test-pass-456"
+        })
+        with second.session_transaction() as sess:
+            sess["csrf_token"] = "second-token"
+
+        joined = second.post("/api/squads/join", json={"code":code}, headers={"X-CSRF-Token":"second-token"})
+        self.assertEqual(joined.status_code, 200)
+
+        posted = self.client.post("/api/squads/checkin", json={"intention":"Finish science notes"}, headers={"X-CSRF-Token":"test-token"})
+        self.assertEqual(posted.status_code, 200)
+        checkin_id = posted.get_json()["id"]
+
+        updated = self.client.post("/api/squads/checkin", json={"intention":"Finish science notes and revise"}, headers={"X-CSRF-Token":"test-token"})
+        self.assertEqual(updated.status_code, 200)
+        self.assertEqual(updated.get_json()["id"], checkin_id)
+
+        second_view = second.get("/api/overview").get_json()["squad_pulse"]
+        self.assertEqual(len(second_view["members"]), 2)
+        self.assertEqual(len(second_view["feed"]), 1)
+        self.assertEqual(second_view["feed"][0]["intention"], "Finish science notes and revise")
+        self.assertFalse(second_view["feed"][0]["completed"])
+
+        cheered = second.post("/api/squads/checkin/cheer", json={"id":checkin_id}, headers={"X-CSRF-Token":"second-token"})
+        self.assertEqual(cheered.status_code, 200)
+        self.assertTrue(cheered.get_json()["cheered"])
+        second_view = second.get("/api/overview").get_json()["squad_pulse"]
+        self.assertTrue(second_view["feed"][0]["cheered"])
+        self.assertEqual(second_view["feed"][0]["cheers"], 1)
+
+        completed = self.client.post("/api/squads/checkin/complete", json={"id":checkin_id}, headers={"X-CSRF-Token":"test-token"})
+        self.assertEqual(completed.status_code, 200)
+        self.assertTrue(completed.get_json()["completed"])
+        second_view = second.get("/api/overview").get_json()["squad_pulse"]
+        self.assertTrue(second_view["feed"][0]["completed"])
+
+        cannot_complete_someone_elses = second.post(
+            "/api/squads/checkin/complete", json={"id":checkin_id}, headers={"X-CSRF-Token":"second-token"}
+        )
+        self.assertEqual(cannot_complete_someone_elses.status_code, 404)
+
+    def test_squad_checkin_requires_membership_and_valid_plan(self):
+        self.signup()
+        headers = {"X-CSRF-Token":"test-token"}
+        no_squad = self.client.post("/api/squads/checkin", json={"intention":"Study"}, headers=headers)
+        self.assertEqual(no_squad.status_code, 409)
+
+        self.client.post("/api/squads/create", json={"name":"Quiet Club"}, headers=headers)
+        too_short = self.client.post("/api/squads/checkin", json={"intention":"x"}, headers=headers)
+        self.assertEqual(too_short.status_code, 400)
+
+        too_long = self.client.post("/api/squads/checkin", json={"intention":"x" * 141}, headers=headers)
+        self.assertEqual(too_long.status_code, 400)
+
     def test_focus_room_duration_validation(self):
         self.signup()
         response = self.client.post("/api/focus/start", json={"duration":0}, headers={"X-CSRF-Token":"test-token"})
