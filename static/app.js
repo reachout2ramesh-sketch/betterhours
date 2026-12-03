@@ -159,67 +159,76 @@
     const budget = Number(state.user.daily_budget) || 0;
     const hasGoal = budget > 0;
     const remaining = hasGoal ? Math.max(0, budget - used) : 0;
-    const percent = hasGoal ? Math.min(100, used / budget * 100) : 0;
-    const openTasks = (state.tasks || []).filter(task => !task.done).length;
+    const openTasks = (state.tasks || []).filter(task => !task.done);
+    const doneTasks = (state.tasks || []).filter(task => task.done);
+    const upNext = openTasks[0];
     const firstSquad = state.squads[0];
+    const activeRoom = state.active_room;
+
+    const squadCard = firstSquad
+      ? `<section class="bh-today-side-card">
+          <div class="bh-today-side-label">YOUR SQUAD</div>
+          <h3>${escapeHtml(firstSquad.name)}</h3>
+          <p>${firstSquad.members} people in your private group.</p>
+          <button class="bh-today-side-link" data-view-link="squads">Open squad</button>
+        </section>`
+      : `<section class="bh-today-side-card">
+          <div class="bh-today-side-label">FOCUS WITH FRIENDS</div>
+          <h3>Find your people</h3>
+          <p>Create a private squad and invite friends to join your focus rooms.</p>
+          <button class="bh-today-side-link" data-action="create-squad">Create a squad</button>
+        </section>`;
+
     $('#view-overview').innerHTML = `
-      <div class="page-intro v3-page-intro">
-        <div><h1>Today</h1></div>
+      <div class="page-intro v3-page-intro bh-today-intro">
+        <div><h1>Today</h1><p>Pick a task. Make a little progress.</p></div>
         <div class="page-actions">
-          <button class="button button-outline button-compact" data-action="budget">Daily goal</button>
-          <button class="button button-ink button-compact" data-action="log">＋ Log time</button>
+          <button class="button button-outline button-compact" data-action="log">Log screen time</button>
         </div>
       </div>
-      <div class="overview-grid v3-overview-grid">
-        <section class="hero-panel v3-hero-panel">
-          
-          <div class="v3-hero-copy"><h2>Daily limit</h2></div>
-          <div class="budget-row">
-            <div class="mini-ring">
-              <svg viewBox="0 0 84 84"><circle class="base" cx="42" cy="42" r="36"/><circle class="value" cx="42" cy="42" r="36" style="stroke-dashoffset:${226-(226*percent/100)}"/></svg>
-              <div class="mini-ring-label"><b>${hasGoal?`${Math.round(percent)}%`:'Set'}</b><small>${hasGoal?'USED':'NOT SET'}</small></div>
-            </div>
-            <div class="budget-copy">
-              <strong>${hasGoal?`${minutesText(remaining)} left`:'No daily goal'}</strong>
-              <span>${hasGoal?`${minutesText(used)} of ${minutesText(budget)} used`:`${used?minutesText(used)+' logged':'Set one whenever you like'}`}</span>
-              <a href="#" data-action="budget">${hasGoal?'Edit goal':'Set daily goal'} </a>
-            </div>
+
+      <div class="bh-today-layout">
+        <section class="bh-today-hero">
+          <div>
+            <div class="bh-today-eyebrow">${activeRoom ? 'SESSION IN PROGRESS' : 'UP NEXT'}</div>
+            <h2>${activeRoom ? escapeHtml(activeRoom.title || 'Your focus room') : (upNext ? escapeHtml(upNext.title) : 'What do you want to work on?')}</h2>
+            <p>${activeRoom ? 'Your room is running. Pick up where you left off.' : (upNext ? 'Take this task into a focus room. Invite a friend to work alongside you.' : 'Add one task, then start a session when you are ready.')}</p>
           </div>
-          <div class="v3-hero-actions"><button class="button button-ink button-compact" data-view-link="focus">Open focus room </button></div>
-          <div class="v3-hero-orbit" aria-hidden="true"> · </div>
+          <div>
+            <div class="bh-today-actions">
+              <button class="bh-today-primary" data-view-link="focus">${activeRoom ? 'Return to your room' : 'Start a focus session'}</button>
+              <button class="bh-today-secondary" data-action="add-task">${upNext ? 'Add another task' : 'Add a task'}</button>
+            </div>
+            <div class="bh-today-task-meta"><span>${openTasks.length} open</span><span>${doneTasks.length} completed</span></div>
+          </div>
         </section>
-        <div class="summary-stack v3-summary-stack">
-          <button class="summary-card v3-summary-card" data-view-link="focus">
-            <span class="summary-card-top">Focus this week</span>
-            <span class="summary-card-value">${state.weekly_focus?minutesText(state.weekly_focus):'0m'}</span>
-            <span class="summary-card-note">${state.weekly_focus?'View your sessions':'No sessions yet'}</span>
-          </button>
-          <button class="summary-card v3-summary-card" data-view-link="tasks">
-            <span class="summary-card-top">Tasks</span>
-            <span class="summary-card-value">${openTasks}<small> open</small></span>
-            <span class="summary-card-note">${state.tasks.length?'View your list':'Nothing added yet'}</span>
-          </button>
-          <button class="summary-card v3-summary-card" data-view-link="squads">
-            <span class="summary-card-top">Squads</span>
-            <span class="summary-card-value">${firstSquad?firstSquad.members:0}<small> people</small></span>
-            <span class="summary-card-note">${firstSquad?escapeHtml(firstSquad.name):'Invite your friends'}</span>
-          </button>
-        </div>
+
+        <aside class="bh-today-side">
+          ${squadCard}
+          <section class="bh-today-side-card bh-today-week-card">
+            <div class="bh-today-side-label">FOCUS THIS WEEK</div>
+            <strong>${minutesText(state.weekly_focus)}</strong>
+            <p>Time in completed focus sessions.</p>
+            <button class="bh-today-side-link" data-view-link="progress">See progress</button>
+          </section>
+        </aside>
       </div>
-      <div class="below-grid v3-below-grid">
+
+      <div class="bh-today-lower">
         <section class="content-card v3-content-card">
-          <div class="content-head"><h3>This week</h3><a href="#" data-view-link="progress">Progress </a></div>
+          <div class="content-head"><h3>This week</h3><a href="#" data-view-link="progress">Progress</a></div>
           ${weekBars(state.week)}
         </section>
-        <section class="content-card v3-content-card">
-          <div class="content-head"><h3>Time by category</h3></div>
-          ${categoryBars(state.categories)}
+        <section class="content-card v3-content-card bh-screen-time-card">
+          <div class="content-head"><h3>Screen time</h3><button data-action="budget">${hasGoal ? 'Edit daily goal' : 'Set daily goal'}</button></div>
+          <div class="bh-screen-time-summary">
+            <div><b>${minutesText(used)}</b><small>logged today</small></div>
+            <div><b>${hasGoal ? minutesText(remaining) : 'No goal'}</b><small>${hasGoal ? 'left in your plan' : 'daily goal'}</small></div>
+          </div>
+          <div class="bh-screen-time-actions"><button data-action="log">Add a check-in</button></div>
+          ${logRows()}
         </section>
-      </div>
-      <section class="content-card v3-content-card v3-checkins-card">
-        <div class="content-head"><h3>Recent check-ins</h3><button data-action="log">＋ Add one</button></div>
-        ${logRows()}
-      </section>`;
+      </div>`;
   }
 
   function renderSquads() {
