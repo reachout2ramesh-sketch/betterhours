@@ -774,3 +774,9 @@ body.marketing-body,body.workspace-body{background:#fff!important;color:var(--bh
 
 /* Final product-pass fixes */
 .bh-today-intro>div:first-child>p{display:block!important}
+
+
+/* Today now has one primary crew entry point, with a single supporting stat card */
+.bh-today-side{grid-template-rows:minmax(0,1fr)}
+.bh-today-account-link{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+@media(max-width:900px){.bh-today-side{grid-template-columns:minmax(0,1fr)}}
