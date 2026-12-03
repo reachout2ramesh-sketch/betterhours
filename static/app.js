@@ -183,25 +183,15 @@
             ${mine && !mine.completed ? `<button class="bh-today-secondary-light" data-action="squad-complete" data-checkin-id="${mine.id}">Mark done</button>` : (mine?.completed ? '<span class="bh-crew-done">Done today</span>' : '')}
           </div>
         </div>
+      </section>` : isDemo ? `
+      <section class="bh-today-crew bh-today-crew-empty">
+        <div><div class="bh-today-side-label">BETTER WITH YOUR PEOPLE</div><h3>Bring your people in.</h3><p>Create an account to share daily plans, join a squad, and cheer friends on.</p></div>
+        <div class="bh-today-crew-actions"><a class="bh-today-secondary-light bh-today-account-link" href="/register">Create account</a></div>
       </section>` : `
       <section class="bh-today-crew bh-today-crew-empty">
         <div><div class="bh-today-side-label">BETTER WITH YOUR PEOPLE</div><h3>Make a small crew</h3><p>Share what you plan to do, see friends show up, and cheer each other on.</p></div>
         <div class="bh-today-crew-actions"><button class="bh-today-secondary-light" data-action="create-squad">Create a squad</button><button class="bh-today-side-link" data-action="join-squad">Join with code</button></div>
       </section>`;
-
-    const squadCard = firstSquad
-      ? `<section class="bh-today-side-card">
-          <div class="bh-today-side-label">YOUR SQUAD</div>
-          <h3>${escapeHtml(firstSquad.name)}</h3>
-          <p>${firstSquad.members} people in your private group.</p>
-          <button class="bh-today-side-link" data-view-link="squads">Open squad</button>
-        </section>`
-      : `<section class="bh-today-side-card">
-          <div class="bh-today-side-label">FOCUS WITH FRIENDS</div>
-          <h3>Find your people</h3>
-          <p>Create a private squad and invite friends to join your focus rooms.</p>
-          <button class="bh-today-side-link" data-action="create-squad">Create a squad</button>
-        </section>`;
 
     $('#view-overview').innerHTML = `
       <div class="page-intro v3-page-intro bh-today-intro">
@@ -228,7 +218,6 @@
         </section>
 
         <aside class="bh-today-side">
-          ${squadCard}
           <section class="bh-today-side-card bh-today-week-card">
             <div class="bh-today-side-label">FOCUS THIS WEEK</div>
             <strong>${minutesText(state.weekly_focus)}</strong>
@@ -260,13 +249,16 @@
   function renderSquads() {
     const squad = state.squads?.[0];
     if (!squad) {
+      const emptyContent = isDemo
+        ? `<h2>Bring your people in.</h2>
+           <p>Save your space to create a private squad, share a daily plan, and cheer each other on.</p>
+           <div><a class="button button-ink button-compact" href="/register">Create an account</a><a class="button button-outline button-compact" href="/login">Log in</a></div>`
+        : `<h2>Start with your people.</h2>
+           <p>Create a private squad and invite friends with a six-character code.</p>
+           <div><button class="button button-ink button-compact" data-action="create-squad">Create a squad</button><button class="button button-outline button-compact" data-action="join-squad">Join with code</button></div>`;
       $('#view-squads').innerHTML = `
         <div class="page-intro"><div><h1>Squads</h1><p>A small group makes it easier to show up.</p></div></div>
-        <section class="bh-squad-empty">
-          <h2>Start with your people.</h2>
-          <p>Create a private squad and invite friends with a six-character code.</p>
-          <div><button class="button button-ink button-compact" data-action="create-squad">Create a squad</button><button class="button button-outline button-compact" data-action="join-squad">Join with code</button></div>
-        </section>`;
+        <section class="bh-squad-empty">${emptyContent}</section>`;
       return;
     }
 
