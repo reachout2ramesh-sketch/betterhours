@@ -162,7 +162,6 @@
     const openTasks = (state.tasks || []).filter(task => !task.done);
     const doneTasks = (state.tasks || []).filter(task => task.done);
     const upNext = openTasks[0];
-    const firstSquad = state.squads[0];
     const activeRoom = state.active_room;
     const squad = state.squads?.[0];
     const pulse = state.squad_pulse;
@@ -437,11 +436,13 @@
   function showSquadModal(join=false){modal({title:join?'Join a squad':'Create a squad',kicker:'',description:'',content:join?`<form class="modal-form" id="join-squad-form"><label>Squad invite code<input name="code" placeholder="e.g. SIDE42" maxlength="6" required></label><button class="button button-dark button-full" type="submit">Join squad </button></form>`:`<form class="modal-form" id="create-squad-form"><label>Squad name<input name="name" placeholder="The Side Quest" maxlength="36" required></label><button class="button button-dark button-full" type="submit">Create squad </button></form>`});}
   function showSquadCheckinModal(){
     const current=state?.squad_pulse?.mine;
+    const nextTask=(state?.tasks||[]).find(task=>!task.done)?.title||"";
+    const suggested=current?.intention||nextTask;
     modal({
       title: current ? "Update today's plan" : "Your plan for today",
       description: "One thing is enough. Your squad can see this check-in.",
       content: `<form class="modal-form" id="squad-checkin-form">
-        <label>What are you working on?<input name="intention" type="text" maxlength="140" minlength="2" value="${escapeHtml(current?.intention||'')}" placeholder="e.g. Finish my science revision" required></label>
+        <label>What are you working on?<input name="intention" type="text" maxlength="140" minlength="2" value="${escapeHtml(suggested)}" placeholder="e.g. Finish my science revision" required></label>
         <button class="button button-dark button-full" type="submit">${current ? 'Update plan' : 'Share with squad'}</button>
       </form>`
     });
