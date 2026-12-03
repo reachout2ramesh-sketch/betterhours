@@ -597,5 +597,25 @@
     }catch(error){toast(error.message);}
   });
   async function boot(){try{state=isDemo?loadGuest():await api('/api/overview');if(!state.user)state.user={username:window.BH_USER||'Guest',daily_budget:0,tutorial_completed:false};state.tasks=Array.isArray(state.tasks)?state.tasks:[];state.attention={enabled:false,switches_today:0,away_seconds_today:0,...(state.attention||{})};if(isDemo)state.demo=true;if(state.active_room&&!activeRoom)activeRoom={code:state.active_room.code,title:state.active_room.title,duration:state.active_room.duration_minutes,startedAt:state.active_room.started_at,completed:false};$('#profile-name').textContent=state.user.username;$('#profile-avatar').textContent=state.user.username.slice(0,1).toUpperCase();$('#squad-count').textContent=state.squads.length;$('#task-count').textContent=state.tasks.filter(t=>!t.done).length;$('#top-date').textContent=`${dateLabel()} / YOUR SPACE`;renderOverview();updateAttentionIndicator();}catch(error){toast(error.message);}}
+  let squadRefreshInFlight = false;
+  async function refreshSquadBoard() {
+    if (isDemo || squadRefreshInFlight || document.visibilityState !== 'visible') return;
+    if (!['overview','squads'].includes(selectedView) || !$('#modal-backdrop')?.hidden) return;
+    squadRefreshInFlight = true;
+    try {
+      const latest = await api('/api/overview');
+      state = { ...state, ...latest };
+      $('#squad-count').textContent = latest.squads.length;
+      $('#task-count').textContent = (latest.tasks || []).filter(task => !task.done).length;
+      if (selectedView === 'overview') renderOverview();
+      else renderSquads();
+    } catch (error) {
+      // A refresh failure should not interrupt the current view.
+    } finally {
+      squadRefreshInFlight = false;
+    }
+  }
+  window.setInterval(refreshSquadBoard, 45000);
+
   boot();
 })();
