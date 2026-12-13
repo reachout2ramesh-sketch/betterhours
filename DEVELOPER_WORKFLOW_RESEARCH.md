@@ -46,3 +46,14 @@ The workspace no longer renders the old XP leaderboard. The server had still que
 - No automated mobile-device emulation claimed as a real-device test.
 
 The aim is to make the current stack easier to change and verify, not to turn Better Hours into a tooling showcase.
+
+
+## Oxlint-discovered fixes
+
+The first strict lint pass exposed real issues that syntax checks had missed:
+- The focus-room script called a toast function trapped inside the workspace script's IIFE. The workspace now exposes a narrow `window.BH_TOAST` bridge, and the focus script calls that bridge.
+- Screen-time history referenced a removed `categoryIcons` map. The obsolete decorative icon was removed from the log row instead of rebuilding an unused icon library.
+- An unused active-room fetch helper, render sequence variable and several ignored catch parameters were deleted.
+- The unused XP leaderboard renderer and server-side screen-time adherence query were removed as well.
+
+These changes keep the current framework and reduce behavior that was either unreachable or broken. Current validation is recorded in CI.
