@@ -31,7 +31,7 @@
       const saved = JSON.parse(localStorage.getItem('bh-demo-state'));
       if (!saved) return seed();
       const defaults = seed();
-      return { ...defaults, ...saved, tasks: Array.isArray(saved.tasks) ? saved.tasks : [], attention: { ...defaults.attention, ...(saved.attention || {}) } };
+      return { ...defaults, ...saved, tasks: Array.isArray(saved.tasks) ? saved.tasks : [], attention: { ...defaults.attention, ...saved.attention } };
     } catch { return seed(); }
   };
     const saveGuest = () => { if (isDemo) localStorage.setItem('bh-demo-state', JSON.stringify(state)); };
@@ -45,6 +45,7 @@
     const el = $('#toast'); if (!el) return;
     el.textContent = message; el.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 3000);
   };
+  window.BH_TOAST = toast;
   const escapeHtml = (text) => String(text ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
   const minutesText = (mins) => { const m = Math.max(0, Number(mins)||0); return m >= 60 ? `${Math.floor(m/60)}h ${m%60}m` : `${m}m`; };
   const dateLabel = () => new Intl.DateTimeFormat(undefined, {weekday:'long', month:'long', day:'numeric'}).format(new Date()).toUpperCase();
@@ -71,7 +72,7 @@
 
   window.BH_SYNC_ATTENTION = (enabled) => {
     if (!state) return;
-    state.attention = { ...(state.attention || {}), enabled: Boolean(enabled) };
+    state.attention = { ...state.attention, enabled: Boolean(enabled) };
     updateAttentionIndicator();
   };
 
@@ -147,7 +148,7 @@
   }
   function logRows() {
     if (!state.logs.length) return '<div class="empty-state">No check-ins yet.</div>';
-    return `<div class="log-list">${state.logs.slice(0,5).map(item=>`<div class="log-item"><div class="log-symbol">${categoryIcons[item.category]||'＋'}</div><div class="log-info"><b>${escapeHtml(item.category)}</b><small>${escapeHtml(item.note||'Screen-time check-in')}  ·  ${escapeHtml(item.created||'Today')}</small></div><div class="log-time">${item.minutes}m</div></div>`).join('')}</div>`;
+    return `<div class="log-list">${state.logs.slice(0,5).map(item=>`<div class="log-item"><div class="log-info"><b>${escapeHtml(item.category)}</b><small>${escapeHtml(item.note||'Screen-time check-in')}  ·  ${escapeHtml(item.created||'Today')}</small></div><div class="log-time">${item.minutes}m</div></div>`).join('')}</div>`;
   }
   function renderOverview() {
     const used = state.today.used;
@@ -157,7 +158,7 @@
     const openTasks = (state.tasks || []).filter(task => !task.done);
     const doneTasks = (state.tasks || []).filter(task => task.done);
     const upNext = openTasks[0];
-    const activeRoom = state.active_room;
+    const roomSummary = state.active_room;
     const squad = state.squads?.[0];
     const pulse = state.squad_pulse;
     const mine = pulse?.mine || null;
@@ -198,13 +199,13 @@
       <div class="bh-today-layout">
         <section class="bh-today-hero">
           <div>
-            <div class="bh-today-eyebrow">${activeRoom ? 'SESSION IN PROGRESS' : 'UP NEXT'}</div>
-            <h2>${activeRoom ? escapeHtml(activeRoom.title || 'Your focus room') : (upNext ? escapeHtml(upNext.title) : 'What do you want to work on?')}</h2>
-            <p>${activeRoom ? 'Your room is running. Pick up where you left off.' : (upNext ? 'Take this task into a focus room. Invite a friend to work alongside you.' : 'Add one task, then start a session when you are ready.')}</p>
+            <div class="bh-today-eyebrow">${roomSummary ? 'SESSION IN PROGRESS' : 'UP NEXT'}</div>
+            <h2>${roomSummary ? escapeHtml(roomSummary.title || 'Your focus room') : (upNext ? escapeHtml(upNext.title) : 'What do you want to work on?')}</h2>
+            <p>${roomSummary ? 'Your room is running. Pick up where you left off.' : (upNext ? 'Take this task into a focus room. Invite a friend to work alongside you.' : 'Add one task, then start a session when you are ready.')}</p>
           </div>
           <div>
             <div class="bh-today-actions">
-              <button class="bh-today-primary" data-view-link="focus">${activeRoom ? 'Return to your room' : 'Start a focus session'}</button>
+              <button class="bh-today-primary" data-view-link="focus">${roomSummary ? 'Return to your room' : 'Start a focus session'}</button>
               <button class="bh-today-secondary" data-action="add-task">${upNext ? 'Add another task' : 'Add a task'}</button>
             </div>
             <div class="bh-today-task-meta"><span>${openTasks.length} open</span><span>${doneTasks.length} completed</span></div>
@@ -485,7 +486,7 @@
         const code=state.squads?.[0]?.code;
         if(!code)return;
         try{await navigator.clipboard.writeText(code);toast('Squad code copied.');}
-        catch(error){toast('Select the invite code and copy it.');}
+        catch {toast('Select the invite code and copy it.');}
         return;
       }
       if(action==='squad-complete'){
@@ -585,7 +586,7 @@
       }
     }catch(error){toast(error.message);}
   });
-  async function boot(){try{state=isDemo?loadGuest():await api('/api/overview');if(!state.user)state.user={username:window.BH_USER||'Guest',daily_budget:0,tutorial_completed:false};state.tasks=Array.isArray(state.tasks)?state.tasks:[];state.attention={enabled:false,switches_today:0,away_seconds_today:0,...(state.attention||{})};if(isDemo)state.demo=true;if(state.active_room&&!activeRoom)activeRoom={code:state.active_room.code,title:state.active_room.title,duration:state.active_room.duration_minutes,startedAt:state.active_room.started_at,completed:false};$('#profile-name').textContent=state.user.username;$('#profile-avatar').textContent=state.user.username.slice(0,1).toUpperCase();$('#squad-count').textContent=state.squads.length;$('#task-count').textContent=state.tasks.filter(t=>!t.done).length;$('#top-date').textContent=`${dateLabel()} / YOUR SPACE`;renderOverview();updateAttentionIndicator();}catch(error){toast(error.message);}}
+  async function boot(){try{state=isDemo?loadGuest():await api('/api/overview');if(!state.user)state.user={username:window.BH_USER||'Guest',daily_budget:0,tutorial_completed:false};state.tasks=Array.isArray(state.tasks)?state.tasks:[];state.attention={enabled:false,switches_today:0,away_seconds_today:0,...state.attention};if(isDemo)state.demo=true;if(state.active_room&&!activeRoom)activeRoom={code:state.active_room.code,title:state.active_room.title,duration:state.active_room.duration_minutes,startedAt:state.active_room.started_at,completed:false};$('#profile-name').textContent=state.user.username;$('#profile-avatar').textContent=state.user.username.slice(0,1).toUpperCase();$('#squad-count').textContent=state.squads.length;$('#task-count').textContent=state.tasks.filter(t=>!t.done).length;$('#top-date').textContent=`${dateLabel()} / YOUR SPACE`;renderOverview();updateAttentionIndicator();}catch(error){toast(error.message);}}
   let squadRefreshInFlight = false;
   async function refreshSquadBoard() {
     if (isDemo || squadRefreshInFlight || document.visibilityState !== 'visible') return;
@@ -598,7 +599,7 @@
       $('#task-count').textContent = (latest.tasks || []).filter(task => !task.done).length;
       if (selectedView === 'overview') renderOverview();
       else renderSquads();
-    } catch (error) {
+    } catch {
       // A refresh failure should not interrupt the current view.
     } finally {
       squadRefreshInFlight = false;
