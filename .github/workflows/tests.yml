@@ -16,6 +16,10 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22.18.0'
       - name: Install dependencies
         run: pip install -r requirements.txt
       - name: Check JavaScript syntax
@@ -23,9 +27,19 @@ jobs:
           node --check static/app.js
           node --check static/refresh.js
           node --check static/landing.js
+      - name: Lint browser JavaScript with Oxlint
+        run: npx --yes oxlint@1.97.0 --config .oxlintrc.json static/app.js static/refresh.js static/landing.js static/motion.js
       - name: Audit copy and visual patterns
         run: |
           python scripts/quality/no-slop-audit.py templates/home.html templates/start.html templates/app.html static/app.js static/refresh.js static/refresh.css static/landing.js --json > "$RUNNER_TEMP/no-slop-report.json" || true
           python -c "import json,collections,os; p=os.path.join(os.environ['RUNNER_TEMP'],'no-slop-report.json'); r=json.load(open(p)); print('No-slop audit:',len(r),'findings'); print('By severity:',dict(collections.Counter(x['severity'] for x in r))); [print(f\"{x['severity']} {x['file']}:{x['line']} [{x['category']}] {x['detail']}\") for x in r[:60]]"
       - name: Run tests
         run: python -m unittest discover -s tests -v
+      - name: Smoke test user-facing routes
+        run: |
+          export DATABASE_PATH="$RUNNER_TEMP/betterhours-smoke.sqlite3"
+          export SECRET_KEY="ci-only-smoke-secret"
+          python -m flask --app app run --no-reload --host 127.0.0.1 --port 5050 > "$RUNNER_TEMP/flask-smoke.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          python scripts/verify/smoke.py http://127.0.0.1:5050 --report "$RUNNER_TEMP/betterhours-smoke.json"
