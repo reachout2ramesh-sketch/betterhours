@@ -269,7 +269,7 @@
       if(action==="toggle"){
         const enabled=!current.enabled;
         if(demo){
-          let state={};try{state=JSON.parse(localStorage.getItem("bh-demo-state")||"{}")||{};}catch(e){}
+          let state={};try{state=JSON.parse(localStorage.getItem("bh-demo-state")||"{}")||{};}catch{}
           state.attention={enabled,switches_today:Number(current.switches_today)||0,away_seconds_today:Number(current.away_seconds_today)||0};
           localStorage.setItem("bh-demo-state",JSON.stringify(state));
         } else await api("/api/attention/settings",{enabled});
@@ -278,7 +278,7 @@
       } else if(action==="clear"){
         if(!window.confirm("Clear your focus monitor totals?"))return;
         if(demo){
-          let state={};try{state=JSON.parse(localStorage.getItem("bh-demo-state")||"{}")||{};}catch(e){}
+          let state={};try{state=JSON.parse(localStorage.getItem("bh-demo-state")||"{}")||{};}catch{}
           state.attention={...current,switches_today:0,away_seconds_today:0};
           localStorage.setItem("bh-demo-state",JSON.stringify(state));
         } else await api("/api/attention/clear",{});
@@ -296,7 +296,7 @@
     if(monitor){e.preventDefault();handleMonitorAction(monitor.dataset.bhMonitor);}
   });
   async function init() {
-    if(!demo){try{localStorage.removeItem("bh-demo-state");}catch(e){}}
+    if(!demo){try{localStorage.removeItem("bh-demo-state");}catch{}}
     injectQuickTour();
     try {
       const data=await api("/api/overview");
