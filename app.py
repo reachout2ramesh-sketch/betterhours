@@ -439,7 +439,7 @@ def api_overview():
     user = get_user()
     if not user:
         if session.get("demo"):
-            return jsonify({"demo": True, "user": {"username": "Guest", "daily_budget": 0, "tutorial_completed": bool(session.get("tutorial_completed", False))}, "today": {"used": 0, "remaining": None}, "week": [0, 0, 0, 0, 0, 0, 0], "categories": [], "logs": [], "tasks": [], "squads": [], "squad_pulse": None, "leaderboard": [], "active_room": None, "weekly_focus": 0, "attention": {"enabled": False, "switches_today": 0, "away_seconds_today": 0}})
+            return jsonify({"demo": True, "user": {"username": "Guest", "daily_budget": 0, "tutorial_completed": bool(session.get("tutorial_completed", False))}, "today": {"used": 0, "remaining": None}, "week": [0, 0, 0, 0, 0, 0, 0], "categories": [], "logs": [], "tasks": [], "squads": [], "squad_pulse": None, "active_room": None, "weekly_focus": 0, "attention": {"enabled": False, "switches_today": 0, "away_seconds_today": 0}})
         return jsonify({"error": "Sign in or open the demo."}), 401
 
     uid = user["id"]
@@ -457,20 +457,9 @@ def api_overview():
                               FROM squads s JOIN squad_members sm ON sm.squad_id=s.id
                               JOIN squad_members sm2 ON sm2.squad_id=s.id
                               WHERE sm.user_id=? GROUP BY s.id ORDER BY s.created_at DESC""", (uid, uid)).fetchall()
-        leaderboard = []
         squad_pulse = None
         if squads:
             squad_id = int(squads[0]["id"])
-            members = db.execute("""SELECT u.id,u.username,u.daily_budget,COALESCE(SUM(CASE WHEN l.log_date=? THEN l.minutes ELSE 0 END),0) minutes
-                                    FROM squad_members sm JOIN users u ON u.id=sm.user_id
-                                    LEFT JOIN usage_logs l ON l.user_id=u.id
-                                    WHERE sm.squad_id=? GROUP BY u.id""", (today, squad_id)).fetchall()
-            for member in members:
-                mins = int(member["minutes"])
-                budget = int(member["daily_budget"])
-                adherence = max(0, min(100, round((1 - max(0, mins-budget) / max(budget, 1)) * 100)))
-                leaderboard.append({"name": member["username"], "initials": member["username"][:1].upper(), "minutes": mins, "budget": budget, "points": adherence * 2, "you": member["id"] == uid})
-
             week_start = (date.fromisoformat(today) - timedelta(days=date.fromisoformat(today).weekday())).isoformat()
             squad_members = db.execute("""SELECT u.id,u.username,c.id checkin_id,c.intention,c.completed
                                           FROM squad_members sm
@@ -536,7 +525,6 @@ def api_overview():
         "tasks": [{"id": int(r["id"]), "title": r["title"], "done": bool(r["done"])} for r in tasks],
         "squads": [{"id": int(r["id"]), "name": r["name"], "code": r["invite_code"], "members": r["members"], "is_owner": bool(r["is_owner"])} for r in squads],
         "squad_pulse": squad_pulse,
-        "leaderboard": sorted(leaderboard, key=lambda x: (-x["points"], x["minutes"])),
         "active_room": dict(active) if active else None,
         "weekly_focus": int(focus),
         "attention": {
