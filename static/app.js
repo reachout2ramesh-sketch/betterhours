@@ -3,7 +3,6 @@
   const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
   const isDemo = Boolean(window.BH_IS_DEMO);
   const csrf = $('meta[name="csrf-token"]')?.content || '';
-  const colors = ['#d8d8d8', '#c4c4c4', '#aeaeae', '#989898', '#828282'];
   let selectedView = 'overview';
   let selectedDuration = 25;
   let activeRoom = null;
@@ -19,7 +18,7 @@
     user: { username: window.BH_USER || 'Guest', daily_budget: 0, tutorial_completed: true },
     today: { used: 0, remaining: null },
     week: [0, 0, 0, 0, 0, 0, 0],
-    categories: [], logs: [], tasks: [], squads: [], leaderboard: [],
+    categories: [], logs: [], tasks: [], squads: [],
     active_room: null, weekly_focus: 0,
     attention: { enabled: false, switches_today: 0, away_seconds_today: 0 }
   });
@@ -145,10 +144,6 @@
     const max = Math.max(1, ...categories.map(x=>x.minutes));
     if (!categories.length) return '<div class="empty-state">No check-ins yet.</div>';
     return `<div class="category-list">${categories.map(item=>`<div class="category-row"><label>${escapeHtml(item.name)}</label><div class="category-meter"><i style="width:${Math.max(3,item.minutes/max*100)}%"></i></div><b>${item.minutes}m</b></div>`).join('')}</div>`;
-  }
-  function leaderRows() {
-    if (!state.leaderboard.length) return '<div class="empty-state">Invite friends to get started.</div>';
-    return `<div class="leaderboard">${state.leaderboard.map((person,index)=>`<div class="leader-row"><div class="leader-rank">${String(index+1).padStart(2,'0')}</div><div class="leader-avatar" style="background:${colors[index%colors.length]}">${escapeHtml(person.initials)}</div><div class="leader-name"><b>${escapeHtml(person.name)} ${person.you?'<span class="you-tag">YOU</span>':''}</b><small>${person.minutes} min logged  ·  ${person.budget} min plan</small></div><div class="leader-score"><b>${person.points} XP</b><small>DAILY PLAN</small></div></div>`).join('')}</div>`;
   }
   function logRows() {
     if (!state.logs.length) return '<div class="empty-state">No check-ins yet.</div>';
@@ -429,7 +424,6 @@
     const cat=state.categories.find(c=>c.name===category); if(cat)cat.minutes+=minutes;else state.categories.push({name:category,minutes});
     saveGuest();
   }
-  function updateGuestSquad(name,code){state.squads.unshift({name,code,members:1,is_owner:true});saveGuest();}
   function showLogModal(){modal({title:'Log screen time',description:'Manual check-in',content:`<form class="modal-form" id="log-form"><label>Category<select name="category"><option>Social</option><option>Video</option><option>Gaming</option><option>Browsing</option><option>Other</option></select></label><label>How many minutes?<input type="number" name="minutes" min="1" max="600" placeholder="e.g. 25" required></label><label>Optional note<input name="note" maxlength="80" placeholder="Optional note"></label><button class="button button-dark button-full" type="submit">Save check-in </button></form>`});}
   function showTaskModal(){modal({title:'Add a task',kicker:'',description:'',content:`<form class="modal-form" id="task-form"><label>Task name<input name="title" maxlength="120" placeholder="What would you like to do?" required></label><button class="button button-dark button-full" type="submit">Add task </button></form>`});}
   function showBudgetModal(){modal({title:'Daily goal',kicker:'',description:'Set minutes per day, or 0 to leave it unset.',content:`<form class="modal-form" id="budget-form"><label>Daily goal (minutes)<input type="number" name="budget" min="0" max="1440" step="1" placeholder="e.g. 120" value="${state.user.daily_budget||''}" required></label><small class="form-hint">0 = no daily goal.</small><button class="button button-dark button-full" type="submit">Save my goal </button></form>`});}
@@ -570,7 +564,7 @@
         closeModal();await refresh();toast('Check-in saved. Thanks for being honest with yourself.');
       }else if(form.id==='budget-form'){
         const budget=Number(data.budget);if(!Number.isInteger(budget)||budget<0||budget>1440)throw new Error('Choose 0 for no goal, or a daily goal from 1 to 1,440 minutes.');
-        if(isDemo){state.user.daily_budget=budget;state.today.remaining=Math.max(0,budget-state.today.used);if(state.leaderboard[0])state.leaderboard[0].budget=budget;saveGuest();}else await api('/api/budget',{budget});closeModal();await refresh();toast('Goal saved.');
+        if(isDemo){state.user.daily_budget=budget;state.today.remaining=Math.max(0,budget-state.today.used);saveGuest();}else await api('/api/budget',{budget});closeModal();await refresh();toast('Goal saved.');
       }else if(form.id==='task-form'){
         const title=data.title.trim();if(!title)throw new Error('Add a task name first.');
         if(isDemo){const id=Date.now();state.tasks.unshift({id,title,done:false});saveGuest();}else await api('/api/tasks/create',{title});
@@ -581,7 +575,9 @@
         await api('/api/squads/checkin',{intention});
         closeModal();await refresh();toast('Your plan is on the squad board.');
       }else if(form.id==='create-squad-form'){
-        const name=data.name.trim();if(name.length<2)throw new Error('Use at least two characters.');let code='LOCAL';if(isDemo){code=Math.random().toString(36).slice(2,8).toUpperCase();updateGuestSquad(name,code);}else{const result=await api('/api/squads/create',{name});code=result.code;}closeModal();await refresh();toast(`Squad ready. Invite code: ${code}`);
+        const name=data.name.trim();if(name.length<2)throw new Error('Use at least two characters.');
+        const result=await api('/api/squads/create',{name});
+        closeModal();await refresh();toast(`Squad ready. Invite code: ${result.code}`);
       }else if(form.id==='join-squad-form'){
         if(isDemo){state.squads.push({name:'Friend squad',code:data.code.toUpperCase(),members:2,is_owner:false});saveGuest();}else await api('/api/squads/join',{code:data.code});closeModal();await refresh();toast('Joined squad.');
       }else if(form.id==='join-focus-form'){
