@@ -38,13 +38,18 @@ The main audience is everyday people, including students and friend groups. Keep
 
 ## Review skills in this repository
 
-Before making interface changes, use the relevant project-local guidance:
+Use the smallest skill set that fits the change. These local guides are written for Better Hours, not copied installation bundles.
 
-- `.agents/skills/no-slop-design/SKILL.md` for copy and visual pattern review. Read the relevant references and run `scripts/quality/no-slop-audit.py`.
-- `.agents/skills/ux-writing/SKILL.md` for buttons, fields, empty states, errors, confirmations and toast messages.
-- `.agents/skills/design-slop/SKILL.md` for page hierarchy, mobile behavior, interaction states, accessibility and maintainability.
+- `.agents/skills/deslop-review/SKILL.md` after a code change to remove dead logic, duplicate state and unnecessary complexity.
+- `.agents/skills/architecture-review/SKILL.md` before structural refactors or when code ownership is unclear.
+- `.agents/skills/grill-me/SKILL.md` for an opt-in, one-question-at-a-time review of a non-trivial plan.
+- `.agents/skills/interface-audit/SKILL.md` for screen, flow, hierarchy, copy and accessibility reviews.
+- `.agents/skills/motion-review/SKILL.md` when adding or changing animation.
+- `.agents/skills/break-ui/SKILL.md` to stress-test realistic edge cases.
+- `.agents/skills/verify-betterhours/SKILL.md` for the launch, user-path and evidence checklist.
+- The existing `.agents/skills/no-slop-design/`, `.agents/skills/ux-writing/` and `.agents/skills/design-slop/` guides remain useful for mechanical copy and visual review.
 
-These are review aids, not AI-authorship detectors. Treat scanner findings as evidence to inspect, not as automatic instructions. Product rules in [QUALITY.md](QUALITY.md) take priority over general heuristics.
+Read [DEVELOPER_WORKFLOW_RESEARCH.md](DEVELOPER_WORKFLOW_RESEARCH.md) for why each practice was selected and what was deliberately not installed. The no-slop scanner is a review aid, not an AI-authorship detector. Treat its findings as prompts to inspect, not automatic instructions. Product rules in [QUALITY.md](QUALITY.md) take priority.
 
 ## Implementation and accessibility
 
@@ -56,7 +61,19 @@ These are review aids, not AI-authorship detectors. Treat scanner findings as ev
 - Check 360px and 390px mobile, 768px tablet and 1280px desktop.
 - Check empty, loading, error, success, disabled and long-content states.
 - Inspect the templates, CSS, routes and existing data behavior before replacing anything.
-- Run the JavaScript syntax checks and Python tests after changes. The source scanner runs in CI as a non-blocking review.
+- Run the checks that match the change, and run the full CI set before shipping:
+
+```sh
+node --check static/app.js
+node --check static/refresh.js
+node --check static/landing.js
+node --check static/motion.js
+npx --yes oxlint@1.97.0 --config .oxlintrc.json static/app.js static/refresh.js static/landing.js static/motion.js
+python -m unittest discover -s tests -v
+python scripts/verify/smoke.py http://127.0.0.1:5000
+```
+
+The CI source scanner is non-blocking; review its findings in context.
 
 ## Privacy and focus monitor
 
