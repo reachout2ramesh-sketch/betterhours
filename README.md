@@ -112,6 +112,17 @@ Original Better Hours project code. External repositories listed as design/engin
 
 The product direction and competitor review notes are in [PRODUCT_RESEARCH.md](PRODUCT_RESEARCH.md).
 
+## Developer workflow
+
+### Latest code-quality pass
+
+- Oxlint checks browser JavaScript for correctness and unused code.
+- A local HTTP smoke test checks health, landing, start, guest entry, and the workspace JS/CSS.
+- The old screen-time adherence XP calculation and unreachable leaderboard renderer were removed; squad progress now uses check-ins and peer cheers.
+
+
+Research notes and the project-specific engineering skills are in [DEVELOPER_WORKFLOW_RESEARCH.md](DEVELOPER_WORKFLOW_RESEARCH.md).
+
 ## Design and copy quality
 
 Project-specific direction: [QUALITY.md](QUALITY.md).
