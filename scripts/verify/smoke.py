@@ -11,7 +11,8 @@ import time
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from urllib.error import HTTPError, URLError
-from urllib.request import Request, urlopen
+from http.cookiejar import CookieJar
+from urllib.request import HTTPCookieProcessor, Request, build_opener
 
 
 @dataclass
@@ -21,6 +22,10 @@ class Check:
     detail: str
 
 
+COOKIE_JAR = CookieJar()
+OPENER = build_opener(HTTPCookieProcessor(COOKIE_JAR))
+
+
 def fetch(base_url: str, path: str, retries: int = 0) -> tuple[int, str]:
     url = f"{base_url.rstrip('/')}{path}"
     request = Request(url, headers={"User-Agent": "BetterHours-local-verification/1.0"})
@@ -28,7 +33,7 @@ def fetch(base_url: str, path: str, retries: int = 0) -> tuple[int, str]:
 
     for attempt in range(retries + 1):
         try:
-            with urlopen(request, timeout=8) as response:
+            with OPENER.open(request, timeout=8) as response:
                 return response.status, response.read().decode("utf-8", errors="replace")
         except HTTPError as error:
             return error.code, error.read().decode("utf-8", errors="replace")
