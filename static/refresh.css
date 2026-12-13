@@ -519,7 +519,7 @@ body.marketing-body,body.workspace-body{background:#fff!important;color:var(--bh
 .bar-track{background:#eee!important}
 .bar-track i,.category-meter i{background:#111!important}
 .category-meter{background:#eee!important}
-.bar-day small,.log-info small,.leader-name small{color:#777!important}
+.bar-day small,.log-info small{color:#777!important}
 .content-head{border-color:#eee!important}
 .content-head a,.content-head button{color:#111!important}
 .empty-state{border-color:#ddd!important;color:#777!important}
