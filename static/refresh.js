@@ -3,6 +3,7 @@
   const $ = (s, r=document) => r.querySelector(s);
   const demo = Boolean(window.BH_IS_DEMO);
   const csrf = $('meta[name="csrf-token"]')?.content || '';
+  const toast = (message) => window.BH_TOAST?.(message);
   const api = async (url, body) => {
     const response = await fetch(url, {method: body === undefined ? "GET" : "POST", credentials:"same-origin",
       headers: body === undefined ? {} : {"Content-Type":"application/json","X-CSRF-Token":csrf},
@@ -14,7 +15,7 @@
   let focusRoom = null, timerId = null, roomPollId = null, soundContext = null, soundMaster = null;
   let cachedOverview = {attention:{enabled:false,switches_today:0,away_seconds_today:0},active_room:null};
   let soundNodes = [], soundLoop = null, activeSound = "", soundPlaying = false, volume = 0.32;
-  let tourIndex = 0, focusRenderSeq = 0;
+  let tourIndex = 0;
   const tourSlides = [
     {view:"overview",selector:".bh-today-hero",title:"Start with one thing.",body:"Your next task lives here. Add it to your list, then take it into a focus room."},
     {view:"tasks",selector:'.side-link[data-view="tasks"]',title:"Keep track of the next steps.",body:"Add tasks and tick them off as you finish. Keep the list small enough to use."},
@@ -80,7 +81,7 @@
     const overlay=$("#bh-tour"); if(overlay)overlay.hidden=true;
     document.querySelectorAll(".bh-tour-target").forEach(el=>el.classList.remove("bh-tour-target"));
     document.body.classList.remove("bh-tour-open");
-    try{await api("/api/tutorial/complete",{});}catch(e){toast("Tour closed. It may appear again next time.");}
+    try{await api("/api/tutorial/complete",{});}catch{toast("Tour closed. It may appear again next time.");}
   }
   function escapeHtml(value) { return String(value||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
   function timeText(seconds) {
@@ -117,14 +118,6 @@
     return '<div class="bh-focus-refresh"><div class="bh-focus-heading"><div><h1>Focus room</h1></div></div><div class="bh-focus-grid"><section class="bh-focus-card">'+timer+'</section>'+invitePanel+'</div><section class="bh-sound-card"><div class="bh-sound-heading"><div><h3>Sound</h3></div><span class="bh-sound-status" id="bh-sound-status">READY</span></div><div class="bh-sound-grid">'+sounds.map(s=>'<button type="button" class="bh-sound-choice '+(activeSound===s[0]&&soundPlaying?'active':'')+'" data-bh-sound="'+s[0]+'"><span class="bh-sound-label"><b>'+s[1]+'</b></span><i>'+(activeSound===s[0]&&soundPlaying?'Playing':'Play')+'</i></button>').join("")+'</div><div class="bh-sound-controls"><label>Volume <input id="bh-sound-volume" type="range" min="0" max="100" value="'+Math.round(volume*100)+'"></label><span id="bh-sound-now">Nothing playing</span><button id="bh-sound-toggle" type="button" '+(activeSound?'':'disabled')+'>'+(soundPlaying?'Pause':'Resume')+'</button><button id="bh-sound-stop" type="button" '+(activeSound?'':'disabled')+'>Stop</button></div></section>'+monitorMarkup+'</div>';
   }
 
-  async function fetchActiveRoom() {
-    if(demo)return null;
-    try {
-      const data=await api("/api/overview");
-      const r=data.active_room;
-      return r ? {code:r.code,title:r.title,duration:Number(r.duration_minutes),startedAt:Number(r.started_at),completed:false} : null;
-    } catch { return null; }
-  }
   async function refreshRoomMembers() {
     const container=$("#bh-room-members");
     if(!container || !focusRoom || demo)return;
@@ -139,7 +132,7 @@
               return '<li><span class="bh-member-dot '+cls+'"></span><span class="bh-member-name">'+escapeHtml(member.name)+'</span><span class="bh-member-status">'+status+'</span></li>';
             }).join('')+'</ul>'
           : '<p>No one is here yet. Share the code to invite someone.</p>');
-    } catch(e) {
+    } catch {
       container.innerHTML='<p>Room members could not be refreshed.</p>';
     }
   }
@@ -152,10 +145,9 @@
     }
   }
   function renderFocus() {
-    const seq=++focusRenderSeq;
     const panel=$("#view-focus"); if(!panel || !panel.classList.contains("active"))return;
     let overview=cachedOverview;
-    if(demo){try{overview=JSON.parse(localStorage.getItem("bh-demo-state")||"{}")||overview;}catch(e){}}
+    if(demo){try{overview=JSON.parse(localStorage.getItem("bh-demo-state")||"{}")||overview;}catch{}}
     const remote=overview.active_room;
     const active=focusRoom || (remote?{code:remote.code,title:remote.title,duration:Number(remote.duration_minutes),startedAt:Number(remote.started_at),completed:false}:null);
     if(active && !focusRoom)focusRoom=active;
@@ -214,7 +206,7 @@
   }
   function clearSoundNodes() {
     if(soundLoop){clearInterval(soundLoop);soundLoop=null;}
-    soundNodes.forEach(n=>{try{n.stop();}catch(e){}try{n.disconnect();}catch(e){}});
+    soundNodes.forEach(n=>{try{n.stop();}catch{}try{n.disconnect();}catch{}});
     soundNodes=[];
   }
   function makeNoise(kind) {
@@ -260,7 +252,7 @@
       const code=focusRoom?.code||"";
       if(!code)return;
       try{await navigator.clipboard.writeText(code);toast("Room code copied.");}
-      catch(e){toast("Select the room code and copy it.");}
+      catch{toast("Select the room code and copy it.");}
       return;
     }
     const sound=e.target.closest("[data-bh-sound]");if(sound){if(activeSound===sound.dataset.bhSound&&soundPlaying)stopSound();else await playSound(sound.dataset.bhSound);updateSoundControls();return;}
@@ -275,7 +267,7 @@
         ? (()=>{try{return JSON.parse(localStorage.getItem("bh-demo-state")||"{}").attention||{};}catch{return {};}})()
         : (cachedOverview.attention||{});
       if(action==="toggle"){
-        const enabled=!Boolean(current.enabled);
+        const enabled=!current.enabled;
         if(demo){
           let state={};try{state=JSON.parse(localStorage.getItem("bh-demo-state")||"{}")||{};}catch(e){}
           state.attention={enabled,switches_today:Number(current.switches_today)||0,away_seconds_today:Number(current.away_seconds_today)||0};
@@ -297,7 +289,7 @@
   }
   window.BH_SET_VIEW = (view) => {
     if(view==="focus") renderFocus();
-    else {focusRenderSeq++;clearInterval(roomPollId);roomPollId=null;}
+    else {clearInterval(roomPollId);roomPollId=null;}
   };
   document.addEventListener("click",e=>{
     const monitor=e.target.closest("[data-bh-monitor]");
@@ -312,7 +304,7 @@
       if(!data.user?.tutorial_completed){await new Promise(resolve=>setTimeout(resolve,260));showTour();}
       if(data.active_room)focusRoom={code:data.active_room.code,title:data.active_room.title,duration:Number(data.active_room.duration_minutes),startedAt:Number(data.active_room.started_at),completed:false};
       if($("#view-focus")?.classList.contains("active"))renderFocus();
-    } catch(e) {}
+    } catch {}
   }
   window.addEventListener("resize",()=>{if($("#bh-tour")&&!$("#bh-tour").hidden)positionTour();});
   window.addEventListener("scroll",()=>{if($("#bh-tour")&&!$("#bh-tour").hidden)positionTour(true);},{passive:true});
